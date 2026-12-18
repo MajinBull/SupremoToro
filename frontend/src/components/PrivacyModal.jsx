@@ -52,16 +52,6 @@ export default function PrivacyModal({ open, onClose }) {
         <div className="privacy-modal-body">
           <p className="privacy-modal-p">{t("privacy.p1")}</p>
           <p className="privacy-modal-p">{t("privacy.p2")}</p>
-          <p className="privacy-modal-p">
-            {t("privacy.p3Before")}{" "}
-            <a
-              href="https://policies.google.com/technologies/cookies"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              policies.google.com/technologies/cookies
-            </a>
-          </p>
           <p className="privacy-modal-p privacy-modal-muted">
             {t("privacy.footer")}
           </p>

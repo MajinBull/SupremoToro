@@ -4,15 +4,24 @@ import { LayoutChartsContext } from "../LayoutChartsContext.jsx";
 import { PriceAlertsTickerSync } from "../PriceAlertsContext.jsx";
 import MultiChartsPage from "../pages/MultiChartsPage.jsx";
 import { SYMBOLS_ERROR_FALLBACK, useTickers } from "../TickerContext.jsx";
-import AdSenseUnit from "./AdSenseUnit.jsx";
 import AuthBar from "./AuthBar.jsx";
 import LanguageSwitcher from "./LanguageSwitcher.jsx";
 import PrivacyModal from "./PrivacyModal.jsx";
 import SeoHead from "./SeoHead.jsx";
+import SupportModal from "./SupportModal.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { useMarket } from "../MarketContext.jsx";
 
 const SESSION_CHARTS_TOP = "quota:chartsTopOpen";
+const SUPPORT_SEEN_KEY = "quota:supportSeen:v1";
+
+function supportNotSeenYet() {
+  try {
+    return localStorage.getItem(SUPPORT_SEEN_KEY) !== "1";
+  } catch {
+    return false;
+  }
+}
 
 function loadChartsTopOpen() {
   try {
@@ -95,8 +104,16 @@ export default function Layout() {
     () => location.pathname === "/charts"
   );
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(supportNotSeenYet);
+  const closeSupport = useCallback(() => {
+    setSupportOpen(false);
+    try {
+      localStorage.setItem(SUPPORT_SEEN_KEY, "1");
+    } catch {
+      /* ignore */
+    }
+  }, []);
   const [sideMenuOpen, setSideMenuOpen] = useState(false);
-  const [footerVisible, setFooterVisible] = useState(true);
 
   const { tickerError, symbolsError } = useTickers();
 
@@ -147,6 +164,13 @@ export default function Layout() {
         <div className="header-top-row">
           <h1 className="header-site-title">Quota</h1>
           <div className="header-actions-right">
+            <button
+              type="button"
+              className="support-header-btn"
+              onClick={() => setSupportOpen(true)}
+            >
+              {t("support.headerButton")}
+            </button>
             <AuthBar />
             {isCharts && (
               <div className="charts-header-actions">
@@ -392,8 +416,6 @@ export default function Layout() {
         </div>
       )}
 
-      <AdSenseUnit />
-
       <div
         className={`app-outlet${isCharts ? " app-outlet--charts" : " app-outlet--dashboard"}`}
       >
@@ -431,31 +453,16 @@ export default function Layout() {
         </LayoutChartsContext.Provider>
       </div>
 
-      {footerVisible && (
-        <footer className="app-footer app-footer--dismissible">
-          <button
-            type="button"
-            className="footer-link footer-link-button"
-            onClick={() => setPrivacyOpen(true)}
-          >
-            {t("layout.footerPrivacy")}
-          </button>
-          <span className="footer-sep" aria-hidden="true">
-            ·
-          </span>
-          <span className="footer-note">{t("layout.footerAds")}</span>
-          <button
-            type="button"
-            className="footer-close"
-            aria-label={t("layout.closeFooter")}
-            onClick={() => setFooterVisible(false)}
-          >
-            ×
-          </button>
-        </footer>
-      )}
 
       <PrivacyModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
+      <SupportModal
+        open={supportOpen}
+        onClose={closeSupport}
+        onOpenPrivacy={() => {
+          closeSupport();
+          setPrivacyOpen(true);
+        }}
+      />
     </div>
   );
 }
