@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Outlet, NavLink, useLocation } from "react-router-dom";
 import { PriceAlertsTickerSync } from "../PriceAlertsContext.jsx";
 import MultiChartsPage from "../pages/MultiChartsPage.jsx";
@@ -9,11 +9,8 @@ import Icon from "./Icon.jsx";
 import LanguageSwitcher from "./LanguageSwitcher.jsx";
 import PrivacyModal from "./PrivacyModal.jsx";
 import SeoHead from "./SeoHead.jsx";
-import SupportModal from "./SupportModal.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { useMarket } from "../MarketContext.jsx";
-
-const SUPPORT_SEEN_KEY = "quota:supportSeen:v1";
 
 const NAV_ITEMS = [
   { to: "/", key: "dashboard" },
@@ -29,14 +26,6 @@ const MARKET_PRESETS = [
   { value: "binance-spot", labelKey: "layout.marketPresetBinanceSpot" },
 ];
 
-function supportNotSeenYet() {
-  try {
-    return localStorage.getItem(SUPPORT_SEEN_KEY) !== "1";
-  } catch {
-    return false;
-  }
-}
-
 export default function Layout() {
   const { t } = useI18n();
   const { exchange, setExchange, marketType, setMarketType } = useMarket();
@@ -46,15 +35,6 @@ export default function Layout() {
   const [chartsEverVisited, setChartsEverVisited] = useState(isCharts);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [supportOpen, setSupportOpen] = useState(supportNotSeenYet);
-  const closeSupport = useCallback(() => {
-    setSupportOpen(false);
-    try {
-      localStorage.setItem(SUPPORT_SEEN_KEY, "1");
-    } catch {
-      /* ignore */
-    }
-  }, []);
 
   useEffect(() => {
     if (isCharts) setChartsEverVisited(true);
@@ -94,22 +74,13 @@ export default function Layout() {
               </option>
             ))}
           </select>
-          <button
-            type="button"
-            className="btn btn--warn"
-            onClick={() => setSupportOpen(true)}
-            aria-label={t("support.headerButton")}
-          >
-            <span aria-hidden>💛</span>
-            <span className="hide-phone">{t("support.headerButton")}</span>
-          </button>
           <div className="header-desktop">
             <LanguageSwitcher />
             <AuthBar />
           </div>
           <button
             type="button"
-            className="btn btn--icon header-menu-btn"
+            className="btn btn--icon"
             onClick={() => setMenuOpen(true)}
             aria-label={t("layout.menuOpen")}
           >
@@ -163,15 +134,6 @@ export default function Layout() {
         </Dialog>
       )}
       {privacyOpen && <PrivacyModal onClose={() => setPrivacyOpen(false)} />}
-      {supportOpen && (
-        <SupportModal
-          onClose={closeSupport}
-          onOpenPrivacy={() => {
-            closeSupport();
-            setPrivacyOpen(true);
-          }}
-        />
-      )}
     </div>
   );
 }

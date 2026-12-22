@@ -48,13 +48,6 @@
   background: var(--warn-soft);
 }
 
-.btn--solid,
-.btn--solid:hover:not(:disabled) {
-  color: #fff;
-  border-color: var(--accent-dim);
-  background: var(--accent-dim);
-}
-
 .btn-count {
   position: absolute;
   top: -0.4rem;

@@ -178,37 +178,12 @@ export const TRANSLATIONS = {
       footerActive: "Attivi:",
       footerTriggered: "Scattati:",
     },
-    support: {
-      headerButton: "Supporta",
-      title: "Quota ha bisogno di te 💛",
-      p1:
-        "Ciao! Quota è nato come progetto personale, per uso mio. In questi mesi però tanti di voi lo usano ogni giorno, e mi fa davvero piacere.",
-      p2:
-        "Il dominio quota.finance va rinnovato a breve: tra server e dominio servono circa 80 € l'anno. Vorrei tenere Quota gratuito e aperto a tutti, e migliorarlo sia nella grafica sia nelle funzioni.",
-      expiresLabel: "Scadenza dominio",
-      expiresValue: "3 marzo 2027",
-      goalLabel: "Obiettivo",
-      goalValue: "80 €",
-      p3:
-        "Se Quota ti è utile, anche 2 € fanno la differenza, o di più se puoi. Quello che avanza dopo il rinnovo va in nuove funzioni.",
-      p4:
-        "Il sito continuerà a crescere: quando arriveranno nuove funzioni in test, a chi ha contribuito proporrò di provarle per primo.",
-      cta: "Supporta con Revolut",
-      later: "Più tardi",
-      payNote:
-        "Puoi pagare con carta, Apple Pay o Google Pay, anche senza un conto Revolut.",
-      ideaLabel: "💡 Hai un'idea per migliorare Quota?",
-      ideaPlaceholder: "Scrivi qui la tua idea… (anonima)",
-      ideaSend: "Invia idea",
-      ideaSent: "Grazie! Idea ricevuta.",
-      ideaError: "Invio non riuscito. Riprova più tardi.",
-    },
     privacy: {
       title: "Privacy e cookie",
       p1:
         "Questo sito mostra dati di mercato pubblici. Se accedi con Google, salviamo i dati minimi dell'account Firebase e le preferenze dell'app, come preferiti, alert prezzo e progressi Game.",
       p2:
-        "Il sito non mostra pubblicità e non usa cookie di profilazione. Le idee inviate dal modulo \"Supporta\" vengono salvate in forma anonima, solo con il testo e la lingua.",
+        "Il sito non mostra pubblicità e non usa cookie di profilazione.",
       footer:
         "Ultimo aggiornamento: dicembre 2026. Per richieste privacy contatta il titolare del sito tramite i canali indicati su quota.finance (o dominio attuale).",
     },
@@ -414,37 +389,12 @@ export const TRANSLATIONS = {
       footerActive: "Active:",
       footerTriggered: "Triggered:",
     },
-    support: {
-      headerButton: "Support",
-      title: "Quota needs you 💛",
-      p1:
-        "Hi! Quota started as a personal side project. Over the past months many of you have been using it every day, and I'm really glad about that.",
-      p2:
-        "The quota.finance domain is up for renewal soon: server plus domain cost about €80 a year. I'd like to keep Quota free and open to everyone, and improve both its design and its features.",
-      expiresLabel: "Domain expires",
-      expiresValue: "March 3, 2027",
-      goalLabel: "Goal",
-      goalValue: "€80",
-      p3:
-        "If Quota is useful to you, even €2 makes a difference, or more if you can. Anything left after the renewal goes into new features.",
-      p4:
-        "The site will keep growing: when new features reach testing, I'll invite supporters to try them first.",
-      cta: "Support with Revolut",
-      later: "Maybe later",
-      payNote:
-        "You can pay by card, Apple Pay or Google Pay, no Revolut account needed.",
-      ideaLabel: "💡 Got an idea to improve Quota?",
-      ideaPlaceholder: "Write your idea here… (anonymous)",
-      ideaSend: "Send idea",
-      ideaSent: "Thanks! Idea received.",
-      ideaError: "Couldn't send it. Please try again later.",
-    },
     privacy: {
       title: "Privacy & cookies",
       p1:
         "This site displays public market data. If you sign in with Google, we store the minimum Firebase account data and app preferences, such as favorites, price alerts, and Game progress.",
       p2:
-        "This site shows no ads and uses no profiling cookies. Ideas sent through the \"Support\" form are stored anonymously, with only the text and language.",
+        "This site shows no ads and uses no profiling cookies.",
       footer:
         "Last updated: December 2026. For privacy requests contact the site owner via the channels listed on quota.finance (or the current domain).",
     },
