@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fetchKlines } from "../api.js";
+import Segmented from "../components/Segmented.jsx";
 import SignalEventChart from "../components/SignalEventChart.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { useTickers } from "../TickerContext.jsx";
@@ -350,47 +351,32 @@ export default function SignalsPage() {
   }
 
   return (
-    <main className="signals-page">
-      <div className="signals-toolbar">
+    <main className="page page--scroll">
+      <div className="page-head">
         <div>
-          <h2 className="signals-title">{t("signals.title")}</h2>
-          <p className="signals-market">
+          <h2 className="page-title">{t("signals.title")}</h2>
+          <p className="page-sub">
             {marketQuery.exchange === "binance" ? "Binance" : "Bybit"} ·{" "}
             {marketQuery.market === "spot" ? t("layout.spot") : t("layout.derivatives")}
           </p>
         </div>
-        <div className="signals-toolbar-actions">
-          <div
-            className="signals-timeframes"
-            role="group"
-            aria-label={t("charts.timeframe")}
-          >
-            {SIGNAL_CHART_TIMEFRAMES.map((timeframe) => (
-              <button
-                key={timeframe.value}
-                type="button"
-                className={`signals-timeframe${
-                  signalChartInterval === timeframe.value
-                    ? " signals-timeframe--active"
-                    : ""
-                }`}
-                onClick={() => setSignalChartInterval(timeframe.value)}
-                aria-pressed={signalChartInterval === timeframe.value}
-              >
-                {timeframe.label}
-              </button>
-            ))}
-          </div>
-          <button type="button" className="signals-refresh" onClick={refreshScan} disabled={scanning}>
+        <div className="page-head-actions">
+          <Segmented
+            label={t("charts.timeframe")}
+            options={SIGNAL_CHART_TIMEFRAMES}
+            value={signalChartInterval}
+            onChange={setSignalChartInterval}
+          />
+          <button type="button" className="btn" onClick={refreshScan} disabled={scanning}>
             {t("signals.refresh")}
           </button>
         </div>
       </div>
 
-      <section className="signals-panel" aria-labelledby="previous-high-signal">
-        <div className="signals-panel-head">
+      <section className="panel" aria-labelledby="previous-high-signal">
+        <div className="panel-head">
           <div>
-            <h3 id="previous-high-signal">{t("signals.previousHighTitle")}</h3>
+            <h3 id="previous-high-signal" className="panel-title">{t("signals.previousHighTitle")}</h3>
             <p>{t("signals.previousHighRule", { factor: RANGE_FACTOR * 100 })}</p>
           </div>
           <span className="signals-count">{signalEvents.length}/{MAX_SIGNAL_EVENTS}</span>
@@ -404,7 +390,7 @@ export default function SignalsPage() {
 
         <div className="signals-list">
           {signalEvents.length === 0 && (
-            <p className="signals-empty">
+            <p className="empty-state">
               {scanning ? t("signals.waiting") : t("signals.empty")}
             </p>
           )}

@@ -88,15 +88,22 @@ export default function ListingsPage() {
   );
 
   return (
-    <div className="listings-page">
-      <p className="listings-market-context">{marketContextLine}</p>
+    <main className="page page--scroll">
+      <div className="page-head">
+        <div>
+          <h2 className="page-title">{t("nav.listings")}</h2>
+          <p className="page-sub">{marketContextLine}</p>
+        </div>
+      </div>
       <div className="listings-grid">
-        <section className="listings-panel" aria-labelledby="listings-new-h">
-          <h2 id="listings-new-h" className="listings-panel-title">
-            {t("listings.newTitle")}
-          </h2>
-          <div className="listings-table-wrap">
-            <table className="listings-table listings-table--recent">
+        <section className="panel" aria-labelledby="listings-new-h">
+          <div className="panel-head">
+            <h3 id="listings-new-h" className="panel-title">
+              {t("listings.newTitle")}
+            </h3>
+          </div>
+          <div className="table-scroll">
+            <table className="data-table">
               <thead>
                 <tr>
                   <th>{t("listings.pair")}</th>
@@ -107,16 +114,16 @@ export default function ListingsPage() {
               <tbody>
                 {recentSorted.length === 0 && (
                   <tr>
-                    <td className="listings-empty" colSpan={3}>
+                    <td className="empty-state" colSpan={3}>
                       {t("listings.emptyRecent")}
                     </td>
                   </tr>
                 )}
                 {recentSorted.map((row) => (
                   <tr key={row.symbol}>
-                    <td className="listings-mono">{row.symbol}</td>
+                    <td>{row.symbol}</td>
                     <td>{formatLaunchDay(row.listedAt)}</td>
-                    <td className="listings-days-num">
+                    <td>
                       {openDaysInteger(row.listedAt)}
                     </td>
                   </tr>
@@ -127,14 +134,16 @@ export default function ListingsPage() {
         </section>
 
         <section
-          className="listings-panel"
+          className="panel"
           aria-labelledby="listings-delist-h"
         >
-          <h2 id="listings-delist-h" className="listings-panel-title">
-            {t("listings.delistTitle")}
-          </h2>
-          <div className="listings-table-wrap">
-            <table className="listings-table">
+          <div className="panel-head">
+            <h3 id="listings-delist-h" className="panel-title">
+              {t("listings.delistTitle")}
+            </h3>
+          </div>
+          <div className="table-scroll">
+            <table className="data-table">
               <thead>
                 <tr>
                   <th>{t("listings.symbol")}</th>
@@ -146,14 +155,14 @@ export default function ListingsPage() {
               <tbody>
                 {delistedSorted.length === 0 && (
                   <tr>
-                    <td className="listings-empty" colSpan={4}>
+                    <td className="empty-state" colSpan={4}>
                       {t("listings.emptyDelisted")}
                     </td>
                   </tr>
                 )}
                 {delistedSorted.map((row) => (
                   <tr key={row.symbol}>
-                    <td className="listings-mono">{row.symbol}</td>
+                    <td>{row.symbol}</td>
                     <td>{formatDt(row.delistedAt)}</td>
                     <td>{formatDt(row.visibleUntil)}</td>
                     <td>{daysHoursUntil(delistingCountdownTarget(row), t)}</td>
@@ -164,6 +173,6 @@ export default function ListingsPage() {
           </div>
         </section>
       </div>
-    </div>
+    </main>
   );
 }

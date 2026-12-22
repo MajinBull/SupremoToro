@@ -74,46 +74,41 @@ export default function DashboardPage() {
 
   return (
     <>
-      <div className="dashboard-page">
+      <div className="page">
         <div className="toolbar">
-          <div className="search-wrap">
-            <input
-              type="search"
-              placeholder={t("dashboard.searchPlaceholder")}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              aria-label={t("dashboard.searchAria")}
-            />
-          </div>
-          <div className="filter-group">
-            <label htmlFor="vol-filter">{t("dashboard.volMinLabel")}</label>
-            <select
-              id="vol-filter"
-              value={minVolFilter}
-              onChange={(e) => setMinVolFilter(e.target.value)}
-            >
-              <option value="any">{t("dashboard.volAny")}</option>
-              <option value="1m">≥ 1M</option>
-              <option value="10m">≥ 10M</option>
-              <option value="100m">≥ 100M</option>
-            </select>
-          </div>
-          <div className="filter-group">
-            <button
-              type="button"
-              className={`toolbar-filter-toggle ${favoritesOnly ? "toolbar-filter-toggle--on" : ""}`}
-              onClick={() => setFavoritesOnly((v) => !v)}
-              aria-pressed={favoritesOnly}
-              title={
-                favoritesOnly
-                  ? t("dashboard.favoritesOnTitle")
-                  : t("dashboard.favoritesOffTitle")
-              }
-            >
-              {t("dashboard.favoritesToggle")}
-            </button>
-          </div>
-          <span className="count-pill">
+          <input
+            type="search"
+            className="field dashboard-search"
+            placeholder={t("dashboard.searchPlaceholder")}
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            aria-label={t("dashboard.searchAria")}
+          />
+          <select
+            className="field"
+            value={minVolFilter}
+            onChange={(e) => setMinVolFilter(e.target.value)}
+            aria-label={t("dashboard.volMinLabel")}
+          >
+            <option value="any">{t("dashboard.volAny")}</option>
+            <option value="1m">{t("dashboard.volMinLabel")} ≥ 1M</option>
+            <option value="10m">{t("dashboard.volMinLabel")} ≥ 10M</option>
+            <option value="100m">{t("dashboard.volMinLabel")} ≥ 100M</option>
+          </select>
+          <button
+            type="button"
+            className={`btn${favoritesOnly ? " btn--warn" : ""}`}
+            onClick={() => setFavoritesOnly((v) => !v)}
+            aria-pressed={favoritesOnly}
+            title={
+              favoritesOnly
+                ? t("dashboard.favoritesOnTitle")
+                : t("dashboard.favoritesOffTitle")
+            }
+          >
+            ★ {t("dashboard.favoritesToggle")}
+          </button>
+          <span className="text-small dashboard-count">
             {t("dashboard.countPill", { n: filteredSorted.length })}
             {countExtra}
           </span>

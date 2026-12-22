@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Outlet, NavLink, useLocation } from "react-router-dom";
-import { LayoutChartsContext } from "../LayoutChartsContext.jsx";
 import { PriceAlertsTickerSync } from "../PriceAlertsContext.jsx";
 import MultiChartsPage from "../pages/MultiChartsPage.jsx";
 import { SYMBOLS_ERROR_FALLBACK, useTickers } from "../TickerContext.jsx";
 import AuthBar from "./AuthBar.jsx";
+import Dialog from "./Dialog.jsx";
+import Icon from "./Icon.jsx";
 import LanguageSwitcher from "./LanguageSwitcher.jsx";
 import PrivacyModal from "./PrivacyModal.jsx";
 import SeoHead from "./SeoHead.jsx";
@@ -12,8 +13,21 @@ import SupportModal from "./SupportModal.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { useMarket } from "../MarketContext.jsx";
 
-const SESSION_CHARTS_TOP = "quota:chartsTopOpen";
 const SUPPORT_SEEN_KEY = "quota:supportSeen:v1";
+
+const NAV_ITEMS = [
+  { to: "/", key: "dashboard" },
+  { to: "/listings", key: "listings" },
+  { to: "/charts", key: "charts" },
+  { to: "/signals", key: "signals" },
+];
+
+const MARKET_PRESETS = [
+  { value: "bybit-derivatives", labelKey: "layout.marketPresetBybitDerivatives" },
+  { value: "bybit-spot", labelKey: "layout.marketPresetBybitSpot" },
+  { value: "binance-derivatives", labelKey: "layout.marketPresetBinanceDerivatives" },
+  { value: "binance-spot", labelKey: "layout.marketPresetBinanceSpot" },
+];
 
 function supportNotSeenYet() {
   try {
@@ -23,87 +37,15 @@ function supportNotSeenYet() {
   }
 }
 
-function loadChartsTopOpen() {
-  try {
-    return sessionStorage.getItem(SESSION_CHARTS_TOP) !== "0";
-  } catch {
-    return true;
-  }
-}
-
 export default function Layout() {
   const { t } = useI18n();
   const { exchange, setExchange, marketType, setMarketType } = useMarket();
-
-  const marketPresetValue = `${exchange}-${
-    marketType === "spot" ? "spot" : "derivatives"
-  }`;
-
-  function applyMarketPreset(value) {
-    const i = value.indexOf("-");
-    if (i <= 0) return;
-    const ex = value.slice(0, i);
-    const mt = value.slice(i + 1);
-    if (ex !== "bybit" && ex !== "binance") return;
-    setExchange(ex);
-    setMarketType(mt === "spot" ? "spot" : "derivatives");
-  }
-
-  /** Toglie il focus dal native select dopo la scelta così non restano bordo/glow (:focus-visible). */
-  function handleMarketPresetChange(e) {
-    applyMarketPreset(e.target.value);
-    const el = e.currentTarget;
-    queueMicrotask(() => {
-      try {
-        el.blur();
-      } catch {
-        /* ignore */
-      }
-    });
-  }
-
-  function renderMarketPresetSelect(selectId, className, omitSrLabel = false) {
-    return (
-      <>
-        {!omitSrLabel && (
-          <label htmlFor={selectId} className="sr-only">
-            {t("layout.marketPresetLabel")}
-          </label>
-        )}
-        <select
-          id={selectId}
-          className={className}
-          value={marketPresetValue}
-          onChange={handleMarketPresetChange}
-        >
-          <option value="bybit-derivatives">
-            {t("layout.marketPresetBybitDerivatives")}
-          </option>
-          <option value="bybit-spot">
-            {t("layout.marketPresetBybitSpot")}
-          </option>
-          <option value="binance-derivatives">
-            {t("layout.marketPresetBinanceDerivatives")}
-          </option>
-          <option value="binance-spot">
-            {t("layout.marketPresetBinanceSpot")}
-          </option>
-        </select>
-      </>
-    );
-  }
+  const { tickerError, symbolsError } = useTickers();
   const location = useLocation();
   const isCharts = location.pathname === "/charts";
-  const [chartsTopOpen, setChartsTopOpen] = useState(loadChartsTopOpen);
-  const [chartsRotationPaused, setChartsRotationPaused] = useState(false);
-  const [chartsRotationScheduleActive, setChartsRotationScheduleActive] =
-    useState(false);
-  const [chartsPageNav, setChartsPageNav] = useState(null);
-  const [chartsTimeframeControl, setChartsTimeframeControl] = useState(null);
-  const [chartsEverVisited, setChartsEverVisited] = useState(
-    () => location.pathname === "/charts"
-  );
+  const [chartsEverVisited, setChartsEverVisited] = useState(isCharts);
   const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(supportNotSeenYet);
   const closeSupport = useCallback(() => {
     setSupportOpen(false);
@@ -113,297 +55,71 @@ export default function Layout() {
       /* ignore */
     }
   }, []);
-  const [sideMenuOpen, setSideMenuOpen] = useState(false);
-
-  const { tickerError, symbolsError } = useTickers();
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem(SESSION_CHARTS_TOP, chartsTopOpen ? "1" : "0");
-    } catch {
-      /* ignore */
-    }
-  }, [chartsTopOpen]);
+    if (isCharts) setChartsEverVisited(true);
+  }, [isCharts]);
 
-  useEffect(() => {
-    if (location.pathname === "/charts") setChartsEverVisited(true);
-  }, [location.pathname]);
-
-  useEffect(() => {
-    setSideMenuOpen(false);
-  }, [location.pathname]);
-
-
-  const reportChartsRotationSchedule = useCallback((active) => {
-    setChartsRotationScheduleActive(!!active);
-  }, []);
-
-  const chartsOutletContext = useMemo(
-    () => ({
-      chartsTopOpen,
-      setChartsTopOpen,
-      chartsRotationPaused,
-      reportChartsRotationSchedule,
-      registerChartsPageNav: setChartsPageNav,
-      registerChartsTimeframeControl: setChartsTimeframeControl,
-    }),
-    [
-      chartsTopOpen,
-      chartsRotationPaused,
-      reportChartsRotationSchedule,
-    ]
-  );
+  function handleMarketChange(e) {
+    const [ex, type] = e.target.value.split("-");
+    setExchange(ex);
+    setMarketType(type);
+  }
 
   return (
-    <div
-      className={`app-shell${isCharts ? " app-shell--charts-fill" : " app-shell--dashboard-fill"}`}
-    >
+    <div className="app-shell">
       <SeoHead />
       <PriceAlertsTickerSync />
       <header className="app-header">
-        <div className="header-top-row">
-          <h1 className="header-site-title">Quota</h1>
-          <div className="header-actions-right">
-            <button
-              type="button"
-              className="support-header-btn"
-              onClick={() => setSupportOpen(true)}
-            >
-              {t("support.headerButton")}
-            </button>
-            <AuthBar />
-            {isCharts && (
-              <div className="charts-header-actions">
-                <button
-                  type="button"
-                  className="charts-top-toggle"
-                  onClick={() => setChartsTopOpen((v) => !v)}
-                  aria-expanded={chartsTopOpen}
-                  aria-controls="charts-controls-panel"
-                  id="charts-top-toggle"
-                >
-                  {chartsTopOpen ? t("layout.hideChartsPanel") : t("layout.showChartsSettings")}
-                  <span className="sr-only">
-                    {" "}
-                    {t("layout.chartsPanelSr")}
-                  </span>
-                </button>
-                {chartsTimeframeControl && (
-                  <div
-                    className="charts-header-timeframes"
-                    role="group"
-                    aria-label={t("charts.timeframe")}
-                  >
-                    {chartsTimeframeControl.options.map((timeframe) => (
-                      <button
-                        key={timeframe.api}
-                        type="button"
-                        className={`charts-header-timeframe${
-                          chartsTimeframeControl.value === timeframe.api
-                            ? " charts-header-timeframe--active"
-                            : ""
-                        }`}
-                        onClick={() => chartsTimeframeControl.onChange(timeframe.api)}
-                        aria-pressed={chartsTimeframeControl.value === timeframe.api}
-                        aria-label={`${t("charts.timeframe")} ${timeframe.label}`}
-                      >
-                        {timeframe.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-                {chartsPageNav && (
-                  <div
-                    className="charts-page-nav"
-                    role="group"
-                    aria-label={t("layout.chartsNavGroup")}
-                  >
-                    <button
-                      type="button"
-                      className="charts-page-step"
-                      onClick={chartsPageNav.goPrev}
-                      title={t("layout.prevGroup")}
-                      aria-label={t("layout.prevGroupAria")}
-                    >
-                      ‹
-                    </button>
-                    {chartsRotationScheduleActive && (
-                      <button
-                        type="button"
-                        className={`charts-rotation-pause${chartsRotationPaused ? " charts-rotation-pause--active" : ""}`}
-                        onClick={() => setChartsRotationPaused((p) => !p)}
-                        aria-pressed={chartsRotationPaused}
-                        aria-label={
-                          chartsRotationPaused
-                            ? t("layout.rotationResumeTitle")
-                            : t("layout.rotationPauseTitle")
-                        }
-                        title={
-                          chartsRotationPaused
-                            ? t("layout.rotationResumeTitle")
-                            : t("layout.rotationPauseTitle")
-                        }
-                      >
-                        {chartsRotationPaused ? "II" : "\u25b6"}
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="charts-page-step"
-                      onClick={chartsPageNav.goNext}
-                      title={t("layout.nextGroup")}
-                      aria-label={t("layout.nextGroupAria")}
-                    >
-                      ›
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
-            <button
-              type="button"
-              className={`app-menu-toggle${sideMenuOpen ? " app-menu-toggle--active" : ""}`}
-              onClick={() => setSideMenuOpen((v) => !v)}
-              aria-expanded={sideMenuOpen}
-              aria-controls="app-side-menu"
-              aria-label={t("layout.menuOpen")}
-              title={t("layout.menuOpenTitle")}
-            >
-              <span className="app-menu-toggle-icon" aria-hidden="true">
-                <span className="app-menu-toggle-line" />
-                <span className="app-menu-toggle-line" />
-                <span className="app-menu-toggle-line" />
-              </span>
-            </button>
-          </div>
-          <nav className="main-nav" aria-label={t("layout.mainNav")}>
-            <div className="main-nav__market">
-              {renderMarketPresetSelect(
-                "quota-market-preset-desktop",
-                "header-market-select",
-              )}
-            </div>
-            <NavLink
-              to="/"
-              end
-              className={({ isActive }) =>
-                `nav-link${isActive ? " nav-link-active" : ""}`
-              }
-            >
-              {t("nav.dashboard")}
+        <h1 className="app-title">Quota</h1>
+        {/* In alto da 1024px; sotto diventa la barra di schede in basso. */}
+        <nav className="main-nav" aria-label={t("layout.mainNav")}>
+          {NAV_ITEMS.map(({ to, key }) => (
+            <NavLink key={key} to={to} end className="nav-link">
+              <Icon name={key} />
+              <span>{t(`nav.${key}`)}</span>
             </NavLink>
-            <NavLink
-              to="/listings"
-              className={({ isActive }) =>
-                `nav-link${isActive ? " nav-link-active" : ""}`
-              }
-            >
-              {t("nav.listings")}
-            </NavLink>
-            <NavLink
-              to="/charts"
-              className={({ isActive }) =>
-                `nav-link${isActive ? " nav-link-active" : ""}`
-              }
-            >
-              {t("nav.charts")}
-            </NavLink>
-            <NavLink
-              to="/signals"
-              className={({ isActive }) =>
-                `nav-link${isActive ? " nav-link-active" : ""}`
-              }
-            >
-              {t("nav.signals")}
-            </NavLink>
-          </nav>
-        </div>
-      </header>
-      <div
-        className={`app-side-menu-backdrop${sideMenuOpen ? " open" : ""}`}
-        onClick={() => setSideMenuOpen(false)}
-        aria-hidden
-      />
-      <aside
-        id="app-side-menu"
-        className={`app-side-menu${sideMenuOpen ? " open" : ""}`}
-        aria-hidden={!sideMenuOpen}
-        aria-label={t("layout.sideMenuTitle")}
-      >
-        <div className="app-side-menu-head">
-          <h2 className="app-side-menu-title">{t("layout.menuHeading")}</h2>
+          ))}
+        </nav>
+        <div className="header-actions">
+          <select
+            className="field header-market"
+            value={`${exchange}-${marketType}`}
+            onChange={handleMarketChange}
+            aria-label={t("layout.marketPresetLabel")}
+          >
+            {MARKET_PRESETS.map((p) => (
+              <option key={p.value} value={p.value}>
+                {t(p.labelKey)}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
-            className="app-side-menu-close"
-            onClick={() => setSideMenuOpen(false)}
-            aria-label={t("layout.closeMenu")}
+            className="btn btn--warn"
+            onClick={() => setSupportOpen(true)}
+            aria-label={t("support.headerButton")}
           >
-            ×
+            <span aria-hidden>💛</span>
+            <span className="hide-phone">{t("support.headerButton")}</span>
+          </button>
+          <div className="header-desktop">
+            <LanguageSwitcher />
+            <AuthBar />
+          </div>
+          <button
+            type="button"
+            className="btn btn--icon header-menu-btn"
+            onClick={() => setMenuOpen(true)}
+            aria-label={t("layout.menuOpen")}
+          >
+            <Icon name="menu" />
           </button>
         </div>
-        <nav className="app-side-menu-links" aria-label={t("layout.sideNav")}>
-          <NavLink
-            to="/"
-            end
-            className={({ isActive }) =>
-              `app-side-menu-link${isActive ? " app-side-menu-link--active" : ""}`
-            }
-          >
-            {t("nav.dashboard")}
-          </NavLink>
-          <NavLink
-            to="/listings"
-            className={({ isActive }) =>
-              `app-side-menu-link${isActive ? " app-side-menu-link--active" : ""}`
-            }
-          >
-            {t("nav.listings")}
-          </NavLink>
-          <NavLink
-            to="/charts"
-            className={({ isActive }) =>
-              `app-side-menu-link${isActive ? " app-side-menu-link--active" : ""}`
-            }
-          >
-            {t("nav.charts")}
-          </NavLink>
-          <NavLink
-            to="/signals"
-            className={({ isActive }) =>
-              `app-side-menu-link${isActive ? " app-side-menu-link--active" : ""}`
-            }
-          >
-            {t("nav.signals")}
-          </NavLink>
-        </nav>
-        <div
-          className="app-side-menu-market app-side-menu-market-mobile-only"
-          aria-label={t("layout.marketDataAria")}
-        >
-          <div className="app-side-menu-field">
-            <label
-              className="app-side-menu-field-label"
-              htmlFor="quota-market-preset-drawer"
-            >
-              {t("layout.marketPresetLabel")}
-            </label>
-            {renderMarketPresetSelect(
-              "quota-market-preset-drawer",
-              "app-side-menu-select",
-              true,
-            )}
-          </div>
-        </div>
-        <div className="app-side-menu-footer">
-          <LanguageSwitcher />
-        </div>
-      </aside>
+      </header>
 
       {(tickerError || symbolsError) && (
-        <div
-          className={`error-banner${isCharts ? " error-banner--compact" : ""}`}
-          role="alert"
-        >
+        <div className="error-banner" role="alert">
           {tickerError && <div>{tickerError}</div>}
           {symbolsError && (
             <div>
@@ -416,53 +132,46 @@ export default function Layout() {
         </div>
       )}
 
-      <div
-        className={`app-outlet${isCharts ? " app-outlet--charts" : " app-outlet--dashboard"}`}
-      >
-        <LayoutChartsContext.Provider value={chartsOutletContext}>
-          <div
-            className="app-outlet-branch"
-            style={{
-              display: isCharts ? "none" : "flex",
-              flexDirection: "column",
-              flex: 1,
-              minHeight: 0,
-              overflow: "hidden",
-            }}
-            hidden={isCharts}
-            aria-hidden={isCharts}
-          >
-            <Outlet context={chartsOutletContext} />
-          </div>
-          {chartsEverVisited && (
-            <div
-              className="app-outlet-branch"
-              style={{
-                display: isCharts ? "flex" : "none",
-                flexDirection: "column",
-                flex: 1,
-                minHeight: 0,
-                overflow: "hidden",
-              }}
-              hidden={!isCharts}
-              aria-hidden={!isCharts}
-            >
-              <MultiChartsPage />
-            </div>
-          )}
-        </LayoutChartsContext.Provider>
+      <div className="app-outlet" hidden={isCharts}>
+        <Outlet />
       </div>
+      {/* Resta montata: stato e filtri dei grafici sopravvivono al cambio sezione. */}
+      {chartsEverVisited && (
+        <div className="app-outlet" hidden={!isCharts}>
+          <MultiChartsPage />
+        </div>
+      )}
 
-
-      <PrivacyModal open={privacyOpen} onClose={() => setPrivacyOpen(false)} />
-      <SupportModal
-        open={supportOpen}
-        onClose={closeSupport}
-        onOpenPrivacy={() => {
-          closeSupport();
-          setPrivacyOpen(true);
-        }}
-      />
+      {menuOpen && (
+        <Dialog title={t("layout.menuHeading")} onClose={() => setMenuOpen(false)}>
+          <div className="dialog-body menu-body">
+            <h3 className="group-label">{t("layout.account")}</h3>
+            <AuthBar />
+            <h3 className="group-label">{t("lang.label")}</h3>
+            <LanguageSwitcher />
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                setMenuOpen(false);
+                setPrivacyOpen(true);
+              }}
+            >
+              {t("layout.footerPrivacy")}
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {privacyOpen && <PrivacyModal onClose={() => setPrivacyOpen(false)} />}
+      {supportOpen && (
+        <SupportModal
+          onClose={closeSupport}
+          onOpenPrivacy={() => {
+            closeSupport();
+            setPrivacyOpen(true);
+          }}
+        />
+      )}
     </div>
   );
 }

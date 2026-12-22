@@ -1,0 +1,232 @@
+/* Grafici multipli */
+.charts-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.charts-page-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 4.5rem;
+  padding: 0 0.25rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+/* Pannello opzioni: spinge i grafici, non li copre. */
+.charts-settings {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 20rem));
+  gap: 1rem 2.5rem;
+  padding: 0.75rem var(--gutter);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.settings-count {
+  margin-left: 0.5rem;
+  font-weight: 400;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: var(--control-h);
+  font-size: var(--fs-sm);
+}
+
+.ema-name::before {
+  content: "";
+  display: inline-block;
+  width: 0.875rem;
+  height: 3px;
+  margin-right: 0.5rem;
+  border-radius: 2px;
+  background: var(--ema);
+  vertical-align: middle;
+}
+
+.ema-name--10 {
+  --ema: var(--ema-10);
+}
+
+.ema-name--60 {
+  --ema: var(--ema-60);
+}
+
+.ema-name--223 {
+  --ema: var(--ema-223);
+}
+
+.charts-main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.charts-grid {
+  --cols: 2;
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--cols), minmax(9rem, 1fr));
+  gap: 1px;
+}
+
+.charts-grid--9 {
+  --cols: 3;
+}
+
+.charts-grid--16 {
+  --cols: 4;
+}
+
+.mini-chart-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--bg-chart);
+  outline: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.mini-chart-head {
+  flex-shrink: 0;
+  padding: 0.25rem 0.6rem;
+}
+
+.mini-chart-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.mini-chart-symbol {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.mini-chart-err {
+  padding: 0.25rem 0.6rem;
+  background: var(--negative-soft);
+  color: var(--negative-text);
+  font-size: var(--fs-xs);
+}
+
+.mini-chart-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.mini-chart-pending-alert {
+  position: absolute;
+  z-index: 6;
+  transform: translate(-50%, calc(-100% - 4px));
+}
+
+.mini-chart-pending-alert-bell {
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--warn-line);
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  line-height: 1;
+}
+
+.mini-chart-pending-alert-bell:hover {
+  border-color: var(--warn);
+}
+
+/* Grafico singolo dalla Dashboard */
+.chart-panel-bar {
+  flex-shrink: 0;
+  padding: 0.625rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.chart-container {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.chart-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+@media (max-width: 639px) {
+  .charts-toolbar > .seg,
+  .chart-panel-bar .seg {
+    display: flex;
+    flex: 1 1 100%;
+  }
+
+  .charts-toolbar > .seg .seg-btn,
+  .chart-panel-bar .seg-btn {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .charts-actions {
+    flex: 1 1 100%;
+  }
+
+  .charts-actions > .seg {
+    margin-right: auto;
+  }
+
+  .charts-actions > .btn:first-child {
+    margin-left: auto;
+  }
+
+  /* Metà schermo al massimo: i grafici sotto restano visibili mentre si cambia. */
+  .charts-settings {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 45dvh;
+    overflow-y: auto;
+  }
+
+  .settings-row .field {
+    max-width: 12.5rem;
+  }
+
+  .charts-grid {
+    grid-template-rows: none;
+    grid-auto-rows: minmax(9rem, 1fr);
+  }
+
+  .charts-grid--4 {
+    --cols: 1;
+  }
+
+  .charts-grid--9,
+  .charts-grid--16 {
+    --cols: 2;
+  }
+}

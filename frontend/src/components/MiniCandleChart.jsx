@@ -49,7 +49,6 @@ export default function MiniCandleChart({
   ema10On = false,
   ema60On = false,
   ema223On = false,
-  onRemove,
 }) {
   const { t, locale } = useI18n();
   const { marketQuery } = useMarket();
@@ -392,17 +391,6 @@ export default function MiniCandleChart({
           <span className="mini-chart-symbol">{symbol}</span>
           <FavoriteStar symbol={symbol} />
         </span>
-        {onRemove && (
-          <button
-            type="button"
-            className="mini-chart-remove"
-            onClick={() => onRemove(symbol)}
-            title={t("miniChart.removeChart")}
-            aria-label={t("miniChart.removeSymbol", { symbol })}
-          >
-            ×
-          </button>
-        )}
       </div>
       {err && <div className="mini-chart-err">{err}</div>}
       <div

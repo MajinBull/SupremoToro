@@ -24,34 +24,65 @@ export default function CryptoTable({
 
   const columns = useMemo(
     () => [
-      { key: "symbol", label: t("cryptoTable.symbol"), sortable: true },
-      { key: "lastPrice", label: t("cryptoTable.price"), sortable: true },
+      { key: "symbol", label: t("cryptoTable.symbol") },
+      { key: "lastPrice", label: t("cryptoTable.price") },
       {
         key: "price24hPcnt",
         label: t("cryptoTable.pct24h"),
-        sortable: true,
         title: t("cryptoTable.pct24hTitle"),
       },
-      { key: "volume24h", label: t("cryptoTable.vol24h"), sortable: true },
-      { key: "fundingRate", label: t("cryptoTable.funding"), sortable: true },
-      { key: "openInterestValue", label: t("cryptoTable.oi"), sortable: true },
+      { key: "volume24h", label: t("cryptoTable.vol24h") },
+      { key: "fundingRate", label: t("cryptoTable.funding") },
+      { key: "openInterestValue", label: t("cryptoTable.oi") },
     ],
     [t],
   );
 
   return (
+    <>
+    {/* Su telefono le righe diventano schede e l’intestazione non c’è: si ordina da qui. */}
+    <div className="table-sort">
+      <select
+        className="field"
+        value={sortKey}
+        onChange={(e) => onSort(e.target.value)}
+        aria-label={t("cryptoTable.sortBy")}
+      >
+        {columns.map((c) => (
+          <option key={c.key} value={c.key}>
+            {t("cryptoTable.sortBy")}: {c.label}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        className="btn btn--icon"
+        onClick={() => onSort(sortKey)}
+        aria-label={t("cryptoTable.sortDir")}
+      >
+        {sortDir === "asc" ? "▲" : "▼"}
+      </button>
+    </div>
     <div className="table-scroll">
-      <table className="data-table">
+      <table className="data-table data-table--cards">
         <thead>
           <tr>
             {columns.map((c) => (
               <th
                 key={c.key}
                 title={c.title}
-                onClick={() => c.sortable && onSort(c.key)}
+                aria-sort={
+                  sortKey === c.key
+                    ? sortDir === "asc"
+                      ? "ascending"
+                      : "descending"
+                    : undefined
+                }
               >
-                {c.label}
-                {sortKey === c.key ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+                <button type="button" onClick={() => onSort(c.key)}>
+                  {c.label}
+                  {sortKey === c.key ? (sortDir === "asc" ? " ▲" : " ▼") : ""}
+                </button>
               </th>
             ))}
           </tr>
@@ -93,8 +124,9 @@ export default function CryptoTable({
                   fmtPriceChange24h(row.price24hPcnt)
                 )}
               </td>
-              <td>{fmtVolume(row.volume24h)}</td>
+              <td data-label={t("cryptoTable.vol24h")}>{fmtVolume(row.volume24h)}</td>
               <td
+                data-label={t("cryptoTable.funding")}
                 style={{
                   color:
                     row.fundingRate > 0
@@ -106,11 +138,12 @@ export default function CryptoTable({
               >
                 {fmtFunding(row.fundingRate)}
               </td>
-              <td>{fmtOpenInterest(row.openInterestValue)}</td>
+              <td data-label={t("cryptoTable.oi")}>{fmtOpenInterest(row.openInterestValue)}</td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
+    </>
   );
 }

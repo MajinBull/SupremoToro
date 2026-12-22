@@ -1,0 +1,141 @@
+:root {
+  color-scheme: dark;
+
+  --bg: #0f1115;
+  --bg-elevated: #161a22;
+  --bg-chart: #12151c;
+  --hover: rgba(255, 255, 255, 0.05);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --border: #2a3140;
+  --border-soft: #1e2430;
+
+  --text: #e8eaed;
+  --text-muted: #8b939e;
+
+  --accent: #3b82f6;
+  --accent-text: #60a5fa;
+  --accent-dim: #2563eb;
+  --accent-soft: rgba(59, 130, 246, 0.14);
+  --accent-line: rgba(59, 130, 246, 0.45);
+
+  --warn: #fbbf24;
+  --warn-soft: rgba(251, 191, 36, 0.1);
+  --warn-line: rgba(251, 191, 36, 0.45);
+
+  --positive: #22c55e;
+  --negative: #ef4444;
+  --negative-text: #fecaca;
+  --negative-soft: rgba(239, 68, 68, 0.12);
+  --negative-line: rgba(239, 68, 68, 0.35);
+
+  /* Come le linee disegnate in MiniCandleChart */
+  --ema-10: #fbbf24;
+  --ema-60: #22d3ee;
+  --ema-223: #a78bfa;
+
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.875rem;
+  --fs-lg: 1rem;
+  --fs-xl: 1.25rem;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --control-h: 2.25rem;
+  --gutter: 1.25rem;
+  --tabbar-h: 0px;
+
+  --font: "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@media (max-width: 1023px) {
+  :root {
+    --control-h: 2.5rem;
+    --tabbar-h: 3.5rem;
+  }
+}
+
+@media (max-width: 639px) {
+  :root {
+    --gutter: 0.75rem;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font);
+  font-size: var(--fs-md);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: none;
+  padding: 0;
+}
+
+a {
+  color: var(--accent-text);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.text-small {
+  font-size: var(--fs-xs);
+  color: var(--text-muted);
+}
+
+@media (max-width: 639px) {
+  .hide-phone {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

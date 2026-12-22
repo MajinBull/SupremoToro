@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart, ColorType } from "lightweight-charts";
+import Dialog from "./Dialog.jsx";
+import Segmented from "./Segmented.jsx";
 import { fetchKlines } from "../api.js";
 import { subscribePublicTrade } from "../bybitPublicWs.js";
 import { TIMEFRAMES } from "../timeframes.js";
@@ -30,7 +32,7 @@ export default function ChartPanel({
   const seriesRef = useRef(null);
   const klineMetaRef = useRef(null);
   const formingBarRef = useRef(null);
-  const [chartInterval, setChartInterval] = useState(TIMEFRAMES[2].api);
+  const [chartInterval, setChartInterval] = useState(TIMEFRAMES[2].value);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState(null);
 
@@ -195,40 +197,19 @@ export default function ChartPanel({
   if (!open || !symbol) return null;
 
   return (
-    <>
-      <div
-        className={`drawer-backdrop ${open ? "open" : ""}`}
-        onClick={onClose}
-        aria-hidden
-      />
-      <aside className={`drawer ${open ? "open" : ""}`} role="dialog" aria-label={t("chartPanel.aria")}>
-        <div className="drawer-header">
-          <h2 className="drawer-title">{symbol}</h2>
-          <button type="button" className="drawer-close" onClick={onClose}>
-            {t("chartPanel.close")}
-          </button>
-        </div>
-        <div className="chart-toolbar">
-          {TIMEFRAMES.map((tf) => (
-            <button
-              key={tf.api}
-              type="button"
-              className={`tf-btn ${chartInterval === tf.api ? "active" : ""}`}
-              onClick={() => setChartInterval(tf.api)}
-            >
-              {tf.label}
-            </button>
-          ))}
-        </div>
-        {err && (
-          <div className="error-banner" style={{ margin: "0.5rem 1rem 0" }}>
-            {err}
-          </div>
-        )}
-        <div className="chart-container" ref={containerRef}>
-          {loading && <div className="chart-loading">{t("chartPanel.loading")}</div>}
-        </div>
-      </aside>
-    </>
+    <Dialog side title={symbol} onClose={onClose}>
+      <div className="chart-panel-bar">
+        <Segmented
+          label={t("charts.timeframe")}
+          options={TIMEFRAMES}
+          value={chartInterval}
+          onChange={setChartInterval}
+        />
+      </div>
+      {err && <div className="error-banner">{err}</div>}
+      <div className="chart-container" ref={containerRef}>
+        {loading && <div className="chart-loading">{t("chartPanel.loading")}</div>}
+      </div>
+    </Dialog>
   );
 }

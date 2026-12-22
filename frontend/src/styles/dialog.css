@@ -1,0 +1,158 @@
+.dialog {
+  width: min(30rem, calc(100vw - 1.5rem));
+  max-width: none;
+  max-height: min(44rem, calc(100dvh - 1.5rem));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  color: var(--text);
+  overflow: hidden;
+}
+
+.dialog[open] {
+  display: flex;
+}
+
+.dialog::backdrop {
+  background: var(--scrim);
+}
+
+.dialog--side {
+  width: min(35rem, 100vw);
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+}
+
+.dialog-inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dialog-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem 0.625rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.dialog-title {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  overflow-y: auto;
+}
+
+.dialog-body > p:not(.text-small) {
+  color: var(--text-muted);
+}
+
+/* Alert prezzo */
+.alerts-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alerts-empty {
+  color: var(--text-muted);
+}
+
+.alerts-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border-soft);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+
+.alerts-item--triggered {
+  opacity: 0.6;
+}
+
+.alerts-price {
+  color: var(--warn);
+}
+
+.alerts-remove {
+  margin-left: auto;
+  font-family: var(--font);
+}
+
+/* Supporta Quota */
+.support-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.support-facts > div {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.support-facts span {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
+.support-facts strong {
+  font-size: var(--fs-lg);
+}
+
+.support-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.support-cta {
+  flex: 1;
+}
+
+.support-idea {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.support-idea-label {
+  font-weight: 600;
+}
+
+.support-idea-input {
+  padding-block: 0.5rem;
+  background: var(--bg);
+  resize: vertical;
+}
+
+.support-idea-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.support-privacy {
+  align-self: center;
+}

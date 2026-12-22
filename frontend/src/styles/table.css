@@ -1,0 +1,193 @@
+/* Tabelle di Dashboard e Listati */
+.main-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dashboard-search {
+  flex: 0 1 20rem;
+}
+
+.dashboard-count {
+  margin-left: auto;
+}
+
+.table-sort {
+  display: none;
+}
+
+.table-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.55rem 1rem;
+  border-bottom: 1px solid var(--border-soft);
+  text-align: right;
+}
+
+.data-table th:first-child,
+.data-table td:first-child {
+  padding-left: var(--gutter);
+  text-align: left;
+}
+
+.data-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom-color: var(--border);
+  background: var(--bg-elevated);
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.data-table th button {
+  font-weight: inherit;
+  white-space: nowrap;
+}
+
+.data-table th button:hover,
+.data-table th[aria-sort] {
+  color: var(--text);
+}
+
+.data-table td {
+  font-family: var(--font-mono);
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.data-table .empty-state {
+  font-family: var(--font);
+  text-align: center;
+}
+
+.data-table--cards tbody tr {
+  cursor: pointer;
+}
+
+.data-table--cards tbody tr:hover,
+.data-table--cards tbody tr.selected {
+  background: var(--accent-soft);
+}
+
+.cell-muted {
+  color: var(--text-muted);
+}
+
+.symbol-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+
+.symbol-cell-name {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.listings-grid {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 1024px) {
+  .listings-grid {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+@media (max-width: 639px) {
+  .dashboard-search {
+    flex: 1 1 100%;
+  }
+
+  .dashboard-count {
+    margin-left: auto;
+  }
+
+  .table-sort {
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.5rem;
+    padding: 0.5rem var(--gutter);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-sort .field {
+    flex: 1;
+  }
+
+  .data-table th,
+  .data-table td {
+    padding-inline: 0.4rem;
+  }
+
+  .data-table th:last-child,
+  .data-table td:last-child {
+    padding-right: var(--gutter);
+  }
+
+  /* Una scheda per simbolo: sopra nome, prezzo e variazione; sotto i dati secondari. */
+  .data-table--cards,
+  .data-table--cards tbody {
+    display: block;
+  }
+
+  .data-table--cards thead {
+    display: none;
+  }
+
+  .data-table--cards tr {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr 1fr;
+    align-items: center;
+    gap: 0.15rem 0.5rem;
+    padding: 0.6rem var(--gutter);
+    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .data-table--cards td,
+  .data-table--cards td:first-child,
+  .data-table--cards td:last-child {
+    min-width: 0;
+    padding: 0;
+    border: none;
+  }
+
+  .data-table--cards td:nth-child(-n + 3) {
+    font-size: var(--fs-md);
+  }
+
+  .data-table--cards td[data-label] {
+    font-size: var(--fs-xs);
+    white-space: nowrap;
+  }
+
+  .data-table--cards td:nth-child(4) {
+    text-align: left;
+  }
+
+  .data-table--cards td[data-label]::before {
+    content: attr(data-label) " ";
+    color: var(--text-muted);
+    font-family: var(--font);
+  }
+}

@@ -6,21 +6,18 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { useLayoutChartsContext } from "../LayoutChartsContext.jsx";
 import { useFavorites } from "../FavoritesContext.jsx";
 import { useTickers } from "../TickerContext.jsx";
 import { TIMEFRAMES } from "../timeframes.js";
 import MiniCandleChart from "../components/MiniCandleChart.jsx";
+import Icon from "../components/Icon.jsx";
 import PriceAlertsPanel from "../components/PriceAlertsPanel.jsx";
+import Segmented from "../components/Segmented.jsx";
 import { usePriceAlerts } from "../PriceAlertsContext.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 
-/** Celle della griglia: 2×2, 3×3 o 4×4 */
-const GRID_OPTIONS = [
-  { value: 4, label: "4 (2×2)" },
-  { value: 9, label: "9 (3×3)" },
-  { value: 16, label: "16 (4×4)" },
-];
+/** Celle della griglia: 2×2, 3×3 o 4×4 (su telefono 1 o 2 colonne, vedi charts.css) */
+const GRID_COUNTS = [4, 9, 16];
 
 /** Secondi tra un refresh REST delle candele (allineamento; movimento live via WebSocket). */
 const DATA_POLL_OPTIONS = [
@@ -63,7 +60,7 @@ function loadGridCount() {
   try {
     const raw = localStorage.getItem(STORAGE_GRID);
     const n = raw ? Number(raw) : 4;
-    return [4, 9, 16].includes(n) ? n : 4;
+    return GRID_COUNTS.includes(n) ? n : 4;
   } catch {
     return 4;
   }
@@ -116,7 +113,7 @@ function loadChartInterval() {
   try {
     const raw = localStorage.getItem(STORAGE_INTERVAL);
     if (raw === null || raw === "") return DEFAULT_CHART_INTERVAL;
-    return TIMEFRAMES.some((t) => t.api === raw) ? raw : DEFAULT_CHART_INTERVAL;
+    return TIMEFRAMES.some((t) => t.value === raw) ? raw : DEFAULT_CHART_INTERVAL;
   } catch {
     return DEFAULT_CHART_INTERVAL;
   }
@@ -151,28 +148,17 @@ function loadEmaOn(storageKey) {
   }
 }
 
-function colsForCount(n) {
-  if (n === 4) return 2;
-  if (n === 9) return 3;
-  if (n === 16) return 4;
-  return 2;
-}
+/** Sotto i 640px (telefono) griglia e ordinamento passano nel pannello impostazioni. */
+const PHONE_MQ = "(max-width: 639px)";
 
-/** Breakpoint allineato alle regole responsive grafici multipli header. */
-const CHARTS_MOBILE_MQ = "(max-width: 820px)";
-
-function subscribeChartsMobile(callback) {
-  const mq = window.matchMedia(CHARTS_MOBILE_MQ);
+function subscribePhone(callback) {
+  const mq = window.matchMedia(PHONE_MQ);
   mq.addEventListener("change", callback);
   return () => mq.removeEventListener("change", callback);
 }
 
-function getChartsMobileSnapshot() {
-  return window.matchMedia(CHARTS_MOBILE_MQ).matches;
-}
-
-function getChartsMobileServerSnapshot() {
-  return false;
+function getPhoneSnapshot() {
+  return window.matchMedia(PHONE_MQ).matches;
 }
 
 /**
@@ -219,38 +205,9 @@ export default function MultiChartsPage() {
     [t],
   );
 
-  const {
-    chartsTopOpen = true,
-    setChartsTopOpen = () => {},
-    chartsRotationPaused = false,
-    reportChartsRotationSchedule,
-    registerChartsPageNav,
-    registerChartsTimeframeControl,
-  } = useLayoutChartsContext();
-
-  const isMobileCharts = useSyncExternalStore(
-    subscribeChartsMobile,
-    getChartsMobileSnapshot,
-    getChartsMobileServerSnapshot
-  );
-
-  useEffect(() => {
-    if (!chartsTopOpen || !isMobileCharts) return undefined;
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = prev;
-    };
-  }, [chartsTopOpen, isMobileCharts]);
-
-  useEffect(() => {
-    if (!chartsTopOpen || !isMobileCharts) return undefined;
-    const onKey = (e) => {
-      if (e.key === "Escape") setChartsTopOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [chartsTopOpen, isMobileCharts, setChartsTopOpen]);
+  const isPhone = useSyncExternalStore(subscribePhone, getPhoneSnapshot);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [rotationPaused, setRotationPaused] = useState(false);
   const { rows, marketQuery } = useTickers();
   const { favorites } = useFavorites();
 
@@ -406,249 +363,223 @@ export default function MultiChartsPage() {
   const pinBtcActive = pinBtcFirst && hasAnchorBtc;
 
   /**
-   * Con rotazione attiva: elenco “congelato” per tutto un giro completo di pagine, così
-   * ogni asset compare 1 sola volta anche se volume/% cambiano tra un passaggio e l’altro.
-   * Alla fine del ciclo (torno a pagina 0) si prende un nuovo snapshot dall’ordinamento live.
+   * Elenco “congelato” per un giro completo di pagine: ogni simbolo compare una volta sola
+   * anche se volume/% cambiano nel frattempo. Si riallinea all’ordinamento live a fine giro
+   * o quando cambia la composizione dell’elenco (senza tornare alla prima pagina).
    */
-  const [rotateCycleSymbols, setRotateCycleSymbols] = useState([]);
+  const [cycleSymbols, setCycleSymbols] = useState([]);
 
-  const lastPinBtcFirstRef = useRef(pinBtcFirst);
-
-  /* Reset ciclo rotazione solo se cambiano griglia, ordinamento, durata rotazione, filtro volume
-   * o lunghezza elenco — non su preferiti né BTC indice (gestiti a parte). */
   useEffect(() => {
     setPageIndex(0);
-    if (rotateSec <= 0) {
-      setRotateCycleSymbols([]);
-      return;
-    }
-    if (sortedSymbols.length > 0) {
-      setRotateCycleSymbols(sortedSymbols.slice());
-    } else {
-      setRotateCycleSymbols([]);
-    }
-  }, [sortMode, gridCount, sortedSymbols.length, rotateSec, minVol24hUSDT]);
+  }, [sortMode, gridCount, minVol24hUSDT, currentMarketKey]);
 
-  /* BTC indice on/off: aggiorna snapshot ordinamento senza tornare al gruppo 1. */
   useEffect(() => {
-    if (rotateSec <= 0) {
-      lastPinBtcFirstRef.current = pinBtcFirst;
-      return;
-    }
-    if (lastPinBtcFirstRef.current === pinBtcFirst) return;
-    lastPinBtcFirstRef.current = pinBtcFirst;
-
-    const live = sortedSymbols;
-    if (live.length === 0) return;
-    setRotateCycleSymbols(live.slice());
-
-    const pinActive = pinBtcFirst && hasAnchorBtc;
-    const pc = pinActive
-      ? Math.max(
-          1,
-          Math.ceil(
-            live.filter((s) => s !== ANCHOR_BTC_SYMBOL).length /
-              Math.max(1, gridCount - 1),
-          ),
-        )
-      : Math.max(1, Math.ceil(live.length / gridCount));
-    setPageIndex((i) => Math.min(i, pc - 1));
+    setCycleSymbols(sortedSymbolsRef.current.slice());
   }, [
-    pinBtcFirst,
-    rotateSec,
-    sortedSymbols,
-    gridCount,
-    hasAnchorBtc,
-  ]);
-
-  const pageCount = useMemo(() => {
-    const frozen = rotateSec > 0 && rotateCycleSymbols.length > 0;
-    const list = frozen ? rotateCycleSymbols : sortedSymbols;
-    const n = list.length;
-    if (n === 0) return 1;
-    if (rotateSec <= 0) {
-      return Math.max(1, Math.ceil(n / gridCount));
-    }
-    if (pinBtcActive) {
-      const restLen = list.filter((s) => s !== ANCHOR_BTC_SYMBOL).length;
-      const sub = Math.max(1, gridCount - 1);
-      return Math.max(1, Math.ceil(restLen / sub));
-    }
-    return Math.max(1, Math.ceil(n / gridCount));
-  }, [
-    sortedSymbols,
-    rotateCycleSymbols,
-    sortedSymbols.length,
-    rotateCycleSymbols.length,
-    gridCount,
-    rotateSec,
-    pinBtcActive,
-  ]);
-
-  const rotationIntervalActive = rotateSec > 0 && pageCount > 1;
-
-  useEffect(() => {
-    reportChartsRotationSchedule?.(rotationIntervalActive);
-  }, [rotationIntervalActive, reportChartsRotationSchedule]);
-
-  useEffect(() => {
-    return () => reportChartsRotationSchedule?.(false);
-  }, [reportChartsRotationSchedule]);
-
-  const goToPrevGroup = useCallback(() => {
-    setPageIndex((i) => (i - 1 + pageCount) % pageCount);
-  }, [pageCount]);
-
-  const goToNextGroup = useCallback(() => {
-    setPageIndex((i) => {
-      const next = (i + 1) % pageCount;
-      if (next === 0) {
-        const live = sortedSymbolsRef.current;
-        if (live.length > 0) {
-          setRotateCycleSymbols(live.slice());
-        }
-      }
-      return next;
-    });
-  }, [pageCount]);
-
-  useEffect(() => {
-    if (!registerChartsPageNav) return undefined;
-    if (!rotationIntervalActive) {
-      registerChartsPageNav(null);
-      return undefined;
-    }
-    registerChartsPageNav({
-      goPrev: goToPrevGroup,
-      goNext: goToNextGroup,
-    });
-    return () => registerChartsPageNav(null);
-  }, [
-    registerChartsPageNav,
-    rotationIntervalActive,
-    goToPrevGroup,
-    goToNextGroup,
-  ]);
-
-  useEffect(() => {
-    if (!registerChartsTimeframeControl) return undefined;
-    registerChartsTimeframeControl({
-      value: chartInterval,
-      options: TIMEFRAMES,
-      onChange: setChartInterval,
-    });
-    return () => registerChartsTimeframeControl(null);
-  }, [chartInterval, registerChartsTimeframeControl]);
-
-  useEffect(() => {
-    if (!rotationIntervalActive || chartsRotationPaused) return undefined;
-    const id = window.setInterval(() => {
-      setPageIndex((i) => {
-        const next = (i + 1) % pageCount;
-        if (next === 0) {
-          const live = sortedSymbolsRef.current;
-          if (live.length > 0) {
-            setRotateCycleSymbols(live.slice());
-          }
-        }
-        return next;
-      });
-    }, rotateSec * 1000);
-    return () => window.clearInterval(id);
-  }, [
-    rotateSec,
-    pageCount,
-    rotationIntervalActive,
-    chartsRotationPaused,
-  ]);
-
-  /**
-   * Senza rotazione: slice fissa dall’elenco live ma stabile tra poll (ref, stesso length).
-   * Con rotazione: slice dalla snapshot `rotateCycleSymbols`.
-   */
-  const slotSymbols = useMemo(() => {
-    const list =
-      rotateSec <= 0
-        ? sortedSymbolsRef.current
-        : rotateCycleSymbols.length > 0
-          ? rotateCycleSymbols
-          : sortedSymbolsRef.current;
-    if (list.length === 0) return [];
-
-    if (rotateSec > 0 && pinBtcActive) {
-      const restList = list.filter((s) => s !== ANCHOR_BTC_SYMBOL);
-      const subCount = Math.max(1, gridCount - 1);
-      const start = pageIndex * subCount;
-      const others = restList.slice(start, start + subCount);
-      return [ANCHOR_BTC_SYMBOL, ...others];
-    }
-
-    if (rotateSec <= 0) {
-      return list.slice(0, gridCount);
-    }
-    const start = pageIndex * gridCount;
-    return list.slice(start, start + gridCount);
-  }, [
-    pageIndex,
-    gridCount,
-    rotateSec,
     sortMode,
+    minVol24hUSDT,
+    currentMarketKey,
     sortedSymbols.length,
-    rotateCycleSymbols,
-    pinBtcActive,
+    pinBtcFirst,
   ]);
+
+  /** Con BTC fisso la prima cella è occupata: le pagine scorrono solo gli altri simboli. */
+  const pagedSymbols = useMemo(
+    () =>
+      pinBtcActive
+        ? cycleSymbols.filter((s) => s !== ANCHOR_BTC_SYMBOL)
+        : cycleSymbols,
+    [cycleSymbols, pinBtcActive],
+  );
+  const perPage = pinBtcActive ? gridCount - 1 : gridCount;
+  const pageCount = Math.max(1, Math.ceil(pagedSymbols.length / perPage));
 
   useEffect(() => {
     setPageIndex((i) => (i >= pageCount ? 0 : i));
   }, [pageCount]);
 
-  const gridCols = colsForCount(gridCount);
-  const gridRows = gridCols;
+  const slotSymbols = useMemo(() => {
+    if (cycleSymbols.length === 0) return [];
+    const start = pageIndex * perPage;
+    const page = pagedSymbols.slice(start, start + perPage);
+    return pinBtcActive ? [ANCHOR_BTC_SYMBOL, ...page] : page;
+  }, [cycleSymbols, pagedSymbols, pageIndex, perPage, pinBtcActive]);
+
+  const goToPrevGroup = useCallback(() => {
+    setPageIndex((pageIndex - 1 + pageCount) % pageCount);
+  }, [pageIndex, pageCount]);
+
+  const goToNextGroup = useCallback(() => {
+    const next = (pageIndex + 1) % pageCount;
+    if (next === 0) setCycleSymbols(sortedSymbolsRef.current.slice());
+    setPageIndex(next);
+  }, [pageIndex, pageCount]);
+
+  /* Riparte da capo a ogni cambio pagina: dopo un passaggio manuale si ha tutto il tempo. */
+  useEffect(() => {
+    if (rotateSec <= 0 || pageCount <= 1 || rotationPaused) return undefined;
+    const id = window.setTimeout(goToNextGroup, rotateSec * 1000);
+    return () => window.clearTimeout(id);
+  }, [rotateSec, pageCount, rotationPaused, goToNextGroup]);
+
   const pollMs = dataPollSec * 1000;
 
-  const chartsToolbarBody = (
-    <>
-      <div className="toolbar toolbar--charts">
-            <div className="charts-toolbar-cluster">
-              <span className="charts-toolbar-cluster-label">{t("charts.grid")}</span>
-              <div className="chart-toolbar tf-row-inline tf-row-inline--dense">
-                {GRID_OPTIONS.map((g) => (
-                  <button
-                    key={g.value}
-                    type="button"
-                    className={`tf-btn ${gridCount === g.value ? "active" : ""}`}
-                    onClick={() => setGridCount(g.value)}
-                  >
-                    {g.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div className="filter-group">
-              <label htmlFor="charts-sort-mode">{t("charts.sortFilter")}</label>
-              <select
-                id="charts-sort-mode"
-                className="charts-content-select"
-                value={sortMode}
-                onChange={(e) => setSortMode(e.target.value)}
-                aria-label={t("charts.sortAria")}
+  const activeAlerts = priceAlerts.filter((a) => !a.triggeredAt).length;
+
+  const gridControl = (
+    <Segmented
+      label={t("charts.grid")}
+      value={gridCount}
+      onChange={setGridCount}
+      options={GRID_COUNTS.map((n) => ({
+        value: n,
+        label: String(n),
+        title: t("charts.gridOption", { n }),
+      }))}
+    />
+  );
+
+  const sortControl = (
+    <select
+      className="field"
+      value={sortMode}
+      onChange={(e) => setSortMode(e.target.value)}
+      aria-label={t("charts.sortAria")}
+    >
+      {SORT_OPTIONS.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+
+  const emaToggles = [
+    { period: 10, on: ema10On, toggle: setEma10On },
+    { period: 60, on: ema60On, toggle: setEma60On },
+    { period: 223, on: ema223On, toggle: setEma223On },
+  ];
+
+  return (
+    <div className="page charts-page">
+      <div className="toolbar charts-toolbar">
+        <Segmented
+          label={t("charts.timeframe")}
+          options={TIMEFRAMES}
+          value={chartInterval}
+          onChange={setChartInterval}
+        />
+        {!isPhone && (
+          <>
+            {gridControl}
+            {sortControl}
+          </>
+        )}
+        <div className="charts-actions">
+          {pageCount > 1 && (
+            <div className="seg" role="group" aria-label={t("layout.chartsNavGroup")}>
+              <button
+                type="button"
+                className="seg-btn"
+                onClick={goToPrevGroup}
+                aria-label={t("layout.prevGroupAria")}
+                title={t("layout.prevGroup")}
               >
-                {SORT_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
+                <Icon name="prev" />
+              </button>
+              <span
+                className="charts-page-count"
+                title={t("charts.rotateStatus", {
+                  cur: pageIndex + 1,
+                  total: pageCount,
+                })}
+              >
+                {pageIndex + 1}/{pageCount}
+              </span>
+              <button
+                type="button"
+                className="seg-btn"
+                onClick={goToNextGroup}
+                aria-label={t("layout.nextGroupAria")}
+                title={t("layout.nextGroup")}
+              >
+                <Icon name="next" />
+              </button>
+              {rotateSec > 0 && (
+                <button
+                  type="button"
+                  className="seg-btn"
+                  onClick={() => setRotationPaused((p) => !p)}
+                  aria-label={
+                    rotationPaused
+                      ? t("layout.rotationResumeTitle")
+                      : t("layout.rotationPauseTitle")
+                  }
+                  title={
+                    rotationPaused
+                      ? t("layout.rotationResumeTitle")
+                      : t("charts.rotateNext", { sec: rotateSec })
+                  }
+                >
+                  <Icon name={rotationPaused ? "play" : "pause"} />
+                </button>
+              )}
             </div>
-            <div className="filter-group">
-              <label htmlFor="charts-min-vol-24h">{t("charts.minVol")}</label>
+          )}
+          <button
+            type="button"
+            className={`btn btn--icon${activeAlerts > 0 ? " btn--warn" : ""}`}
+            onClick={() => setAlertsPanelOpen(true)}
+            aria-label={t("charts.alertsAria")}
+            title={t("charts.alertsTitle")}
+          >
+            <Icon name="bell" />
+            {activeAlerts > 0 && <span className="btn-count">{activeAlerts}</span>}
+          </button>
+          <button
+            type="button"
+            className={`btn${settingsOpen ? " btn--on" : ""}`}
+            onClick={() => setSettingsOpen((v) => !v)}
+            aria-expanded={settingsOpen}
+            aria-controls="charts-settings"
+          >
+            <Icon name="settings" />
+            {t("charts.settings")}
+          </button>
+        </div>
+      </div>
+
+      {settingsOpen && (
+        <section
+          id="charts-settings"
+          className="charts-settings"
+          aria-label={t("charts.settingsTitle")}
+        >
+          <fieldset className="settings-group">
+            <legend className="group-label">
+              {t("charts.groupSymbols")}
+              <span className="settings-count" title={t("charts.statsTitle")}>
+                {t("charts.statsLine", { n: sortedSymbols.length })}
+              </span>
+            </legend>
+            {isPhone && (
+              <>
+                <label className="settings-row">
+                  <span>{t("charts.sortFilter")}</span>
+                  {sortControl}
+                </label>
+                <div className="settings-row">
+                  <span>{t("charts.grid")}</span>
+                  {gridControl}
+                </div>
+              </>
+            )}
+            <label className="settings-row" title={t("charts.minVolTitle")}>
+              <span>{t("charts.minVol")}</span>
               <select
-                id="charts-min-vol-24h"
-                className="charts-content-select"
+                className="field"
                 value={minVol24hUSDT}
                 onChange={(e) => setMinVol24hUSDT(Number(e.target.value))}
-                aria-label={t("charts.minVolAria")}
-                title={t("charts.minVolTitle")}
               >
                 {MIN_VOL_24H_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -656,31 +587,47 @@ export default function MultiChartsPage() {
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="filter-group">
-              <label htmlFor="charts-poll-sec">{t("charts.syncRest")}</label>
+            </label>
+            <label
+              className="settings-row"
+              title={hasAnchorBtc ? t("charts.btcIndexOn") : t("charts.btcIndexOff")}
+            >
+              <span>{t("charts.btcIndex")}</span>
+              <input
+                type="checkbox"
+                role="switch"
+                className="switch"
+                checked={pinBtcFirst}
+                onChange={(e) => setPinBtcFirst(e.target.checked)}
+                disabled={!hasAnchorBtc}
+              />
+            </label>
+          </fieldset>
+
+          <fieldset className="settings-group">
+            <legend className="group-label">{t("charts.ema")}</legend>
+            {emaToggles.map(({ period, on, toggle }) => (
+              <label key={period} className="settings-row">
+                <span className={`ema-name ema-name--${period}`}>EMA {period}</span>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  className="switch"
+                  checked={on}
+                  onChange={(e) => toggle(e.target.checked)}
+                />
+              </label>
+            ))}
+          </fieldset>
+
+          <fieldset className="settings-group">
+            <legend className="group-label">{t("charts.groupUpdates")}</legend>
+            <label className="settings-row">
+              <span>{t("charts.rotateGrid")}</span>
               <select
-                id="charts-poll-sec"
-                className="charts-content-select"
-                value={dataPollSec}
-                onChange={(e) => setDataPollSec(Number(e.target.value))}
-                aria-label={t("charts.syncRestAria")}
-              >
-                {DATA_POLL_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="filter-group">
-              <label htmlFor="charts-rotate-sec">{t("charts.rotateGrid")}</label>
-              <select
-                id="charts-rotate-sec"
-                className="charts-content-select"
+                className="field"
                 value={rotateSec}
                 onChange={(e) => setRotateSec(Number(e.target.value))}
-                aria-label={t("charts.rotateAria")}
               >
                 {ROTATE_OPTIONS.map((o) => (
                   <option key={o.value} value={o.value}>
@@ -688,169 +635,26 @@ export default function MultiChartsPage() {
                   </option>
                 ))}
               </select>
-            </div>
-            <div className="filter-group charts-toolbar-alert">
-              <button
-                type="button"
-                className={`charts-alerts-round-btn${priceAlerts.some((a) => !a.triggeredAt) ? " charts-alerts-round-btn--active" : ""}`}
-                onClick={() => setAlertsPanelOpen(true)}
-                aria-expanded={alertsPanelOpen}
-                aria-controls="price-alerts-dialog"
-                aria-label={t("charts.alertsAria")}
-                title={t("charts.alertsTitle")}
+            </label>
+            <label className="settings-row">
+              <span>{t("charts.syncRest")}</span>
+              <select
+                className="field"
+                value={dataPollSec}
+                onChange={(e) => setDataPollSec(Number(e.target.value))}
               >
-                <svg
-                  className="charts-alerts-round-icon"
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                  aria-hidden
-                >
-                  <path
-                    d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path
-                    d="M13.73 21a2 2 0 0 1-3.46 0"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-                {priceAlerts.some((a) => !a.triggeredAt) && (
-                  <span className="charts-alerts-round-count" aria-hidden>
-                    {priceAlerts.filter((a) => !a.triggeredAt).length}
-                  </span>
-                )}
-              </button>
-            </div>
-            <div className="charts-toolbar-cluster">
-              <span className="charts-toolbar-cluster-label">{t("charts.ema")}</span>
-              <div className="chart-toolbar tf-row-inline tf-row-inline--dense">
-                <button
-                  type="button"
-                  className={`tf-btn ${ema223On ? "active" : ""}`}
-                  onClick={() => setEma223On((v) => !v)}
-                  aria-pressed={ema223On}
-                  aria-label={t("charts.ema223Aria")}
-                >
-                  EMA 223
-                </button>
-                <button
-                  type="button"
-                  className={`tf-btn ${ema60On ? "active" : ""}`}
-                  onClick={() => setEma60On((v) => !v)}
-                  aria-pressed={ema60On}
-                  aria-label={t("charts.ema60Aria")}
-                >
-                  EMA 60
-                </button>
-                <button
-                  type="button"
-                  className={`tf-btn ${ema10On ? "active" : ""}`}
-                  onClick={() => setEma10On((v) => !v)}
-                  aria-pressed={ema10On}
-                  aria-label={t("charts.ema10Aria")}
-                >
-                  EMA 10
-                </button>
-              </div>
-            </div>
-            <div className="charts-toolbar-cluster charts-toolbar-cluster--summary-btc">
-              <span
-                className="charts-toolbar-cluster-label charts-toolbar-cluster-label--stats"
-                title={t("charts.statsTitle")}
-              >
-                {t("charts.statsLine", { n: sortedSymbols.length, grid: gridCount })}
-              </span>
-              <div className="chart-toolbar chart-toolbar--summary-actions">
-                <button
-                  type="button"
-                  className={`tf-btn tf-btn--btc-index ${pinBtcFirst ? "active" : ""}`}
-                  onClick={() => setPinBtcFirst((v) => !v)}
-                  aria-pressed={pinBtcFirst}
-                  disabled={!hasAnchorBtc}
-                  title={
-                    hasAnchorBtc ? t("charts.btcIndexOn") : t("charts.btcIndexOff")
-                  }
-                >
-                  {t("charts.btcIndex")}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {rotateSec > 0 && pageCount > 1 && (
-            <p className="charts-rotate-status">
-              {t("charts.rotateStatus", {
-                cur: pageIndex + 1,
-                total: pageCount,
-              })}
-              {chartsRotationPaused ? (
-                <>
-                  {" — "}
-                  <strong>{t("charts.rotatePaused")}</strong>{" "}
-                  {t("charts.rotatePausedHint")}
-                </>
-              ) : (
-                <>
-                  {" — "}
-                  {t("charts.rotateNext", { sec: rotateSec })}
-                </>
-              )}
-            </p>
-          )}
-    </>
-  );
-
-  return (
-    <div className="charts-page-fill">
-      {chartsTopOpen && !isMobileCharts && (
-        <div className="charts-page-toolbar" id="charts-controls-panel">
-          {chartsToolbarBody}
-        </div>
-      )}
-      {chartsTopOpen && isMobileCharts && (
-        <div className="charts-settings-modal-root" role="presentation">
-          <div
-            className="charts-settings-modal-backdrop"
-            aria-hidden
-            onClick={() => setChartsTopOpen(false)}
-          />
-          <div
-            id="charts-controls-panel"
-            className="charts-settings-modal-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="charts-settings-modal-title"
-          >
-            <div className="charts-settings-modal-head">
-              <h2 id="charts-settings-modal-title">{t("charts.settingsTitle")}</h2>
-              <button
-                type="button"
-                className="charts-settings-modal-close"
-                onClick={() => setChartsTopOpen(false)}
-                aria-label={t("charts.closeSettings")}
-              >
-                ×
-              </button>
-            </div>
-            <div className="charts-settings-modal-body">
-              <div className="charts-page-toolbar charts-page-toolbar--modal-popup">
-                {chartsToolbarBody}
-              </div>
-            </div>
-          </div>
-        </div>
+                {DATA_POLL_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </fieldset>
+        </section>
       )}
 
-      <main className={`charts-grid-main${gridCount > 4 ? " charts-grid-main--dense" : ""}`}>
+      <main className="charts-main">
         {sortedSymbols.length === 0 && rows.length === 0 ? (
           <div className="empty-state">{t("charts.loadingTicker")}</div>
         ) : sortedSymbols.length === 0 ? (
@@ -866,13 +670,7 @@ export default function MultiChartsPage() {
         ) : slotSymbols.length === 0 ? (
           <div className="empty-state">{t("charts.loadingTicker")}</div>
         ) : (
-          <div
-            className={`charts-grid charts-grid--fixed${gridCount > 4 ? " charts-grid--dense" : ""}`}
-            style={{
-              gridTemplateColumns: `repeat(${gridCols}, minmax(0, 1fr))`,
-              gridTemplateRows: `repeat(${gridRows}, minmax(0, 1fr))`,
-            }}
-          >
+          <div className={`charts-grid charts-grid--${gridCount}`}>
             {slotSymbols.map((sym, cellIdx) => (
               <MiniCandleChart
                 key={`${pageIndex}-${cellIdx}-${sym}`}
@@ -888,10 +686,9 @@ export default function MultiChartsPage() {
         )}
       </main>
 
-      <PriceAlertsPanel
-        open={alertsPanelOpen}
-        onClose={() => setAlertsPanelOpen(false)}
-      />
+      {alertsPanelOpen && (
+        <PriceAlertsPanel onClose={() => setAlertsPanelOpen(false)} />
+      )}
     </div>
   );
 }

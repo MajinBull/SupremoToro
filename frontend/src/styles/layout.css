@@ -1,0 +1,262 @@
+/* Il documento non scorre mai: scorre solo il contenuto della pagina. */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  padding-bottom: var(--tabbar-h);
+  overflow: hidden;
+}
+
+.app-outlet {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.app-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 0.625rem var(--gutter);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-elevated);
+}
+
+.app-title {
+  font-size: 1.625rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.main-nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+  padding: 0 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: var(--fs-md);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav-link .icon {
+  display: none;
+}
+
+.nav-link:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+
+.nav-link.active {
+  color: var(--accent-text);
+  background: var(--accent-soft);
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  margin-left: auto;
+}
+
+.header-desktop {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.header-menu-btn {
+  display: none;
+}
+
+.auth-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.auth-bar__loading {
+  color: var(--text-muted);
+}
+
+.auth-bar__avatar {
+  flex-shrink: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.auth-bar__name {
+  max-width: 7rem;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-bar__error {
+  color: var(--negative-text);
+  font-size: var(--fs-xs);
+}
+
+.menu-body {
+  align-items: flex-start;
+}
+
+.menu-body .link-btn {
+  margin-top: 1rem;
+}
+
+.error-banner {
+  flex-shrink: 0;
+  margin: 0.5rem var(--gutter);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--negative-line);
+  border-radius: var(--radius-sm);
+  background: var(--negative-soft);
+  color: var(--negative-text);
+  font-size: var(--fs-sm);
+}
+
+/* Struttura comune delle pagine */
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.page--scroll {
+  display: block;
+  overflow-y: auto;
+  padding: 1rem var(--gutter) 1.5rem;
+}
+
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.page-title {
+  font-size: var(--fs-xl);
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.page-sub {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
+
+.page-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.toolbar {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem var(--gutter);
+  border-bottom: 1px solid var(--border);
+}
+
+.panel {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elevated);
+  overflow: hidden;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.panel-title {
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+
+.empty-state {
+  margin: auto;
+  padding: 2rem var(--gutter);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+@media (max-width: 1023px) {
+  .main-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    height: var(--tabbar-h);
+    gap: 0;
+    border-top: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .nav-link,
+  .nav-link.active {
+    flex: 1 1 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.2rem;
+    min-width: 0;
+    padding: 0 0.125rem;
+    border-radius: 0;
+    background: none;
+    font-size: 0.6875rem;
+    line-height: 1.2;
+  }
+
+  .nav-link .icon {
+    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .header-desktop {
+    display: none;
+  }
+
+  .header-menu-btn {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 639px) {
+  .app-header {
+    gap: 0.75rem;
+    padding-block: 0.5rem;
+  }
+
+  .header-market {
+    flex: 0 1 11rem;
+  }
+}

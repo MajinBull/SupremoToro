@@ -54,7 +54,7 @@ export default function AuthBar() {
         </span>
         <button
           type="button"
-          className="auth-bar__btn"
+          className="btn"
           onClick={() => signOut()}
         >
           {t("auth.signOut")}
@@ -67,7 +67,7 @@ export default function AuthBar() {
     <div className="auth-bar">
       <button
         type="button"
-        className="auth-bar__btn auth-bar__btn--primary"
+        className="btn btn--on"
         onClick={handleSignIn}
         aria-label={t("auth.signInAria")}
       >
