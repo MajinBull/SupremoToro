@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet, NavLink, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { PriceAlertsTickerSync } from "../PriceAlertsContext.jsx";
 import MultiChartsPage from "../pages/MultiChartsPage.jsx";
 import { SYMBOLS_ERROR_FALLBACK, useTickers } from "../TickerContext.jsx";
@@ -11,6 +11,7 @@ import PrivacyModal from "./PrivacyModal.jsx";
 import SeoHead from "./SeoHead.jsx";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { useMarket } from "../MarketContext.jsx";
+import { localizedPath, pageSeo, splitPath } from "../seo.js";
 
 const NAV_ITEMS = [
   { to: "/", key: "dashboard" },
@@ -26,11 +27,12 @@ const MARKET_PRESETS = [
 ];
 
 export default function Layout() {
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const { exchange, setExchange, marketType, setMarketType } = useMarket();
   const { tickerError, symbolsError } = useTickers();
-  const location = useLocation();
-  const isCharts = location.pathname === "/charts";
+  const { path } = splitPath(useLocation().pathname);
+  const { heading, description } = pageSeo(path, locale);
+  const isCharts = path === "/charts";
   const [chartsEverVisited, setChartsEverVisited] = useState(isCharts);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -50,14 +52,19 @@ export default function Layout() {
       <SeoHead />
       <PriceAlertsTickerSync />
       <header className="app-header">
-        <h1 className="app-title">Quota</h1>
+        <div className="app-title">Quota</div>
         {/* In alto da 1024px; sotto diventa la barra di schede in basso. */}
         <nav className="main-nav" aria-label={t("layout.mainNav")}>
           {NAV_ITEMS.map(({ to, key }) => (
-            <NavLink key={key} to={to} end className="nav-link">
+            <Link
+              key={key}
+              to={localizedPath(to, locale)}
+              className={`nav-link${path === to ? " active" : ""}`}
+              aria-current={path === to ? "page" : undefined}
+            >
               <Icon name={key} />
               <span>{t(`nav.${key}`)}</span>
-            </NavLink>
+            </Link>
           ))}
         </nav>
         <div className="header-actions">
@@ -87,6 +94,11 @@ export default function Layout() {
           </button>
         </div>
       </header>
+
+      <div className="page-intro">
+        <h1>{heading}</h1>
+        <p>{description}</p>
+      </div>
 
       {(tickerError || symbolsError) && (
         <div className="error-banner" role="alert">
