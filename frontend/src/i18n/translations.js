@@ -166,15 +166,18 @@ export const TRANSLATIONS = {
         "Ultimo aggiornamento: dicembre 2026. Per richieste privacy contatta il titolare del sito tramite i canali indicati su quota.finance (o dominio attuale).",
     },
     seo: {
-      defaultDescription:
-        "Quota — dashboard perpetual linear USDT su Bybit: prezzi, volume 24h, funding, open interest e grafici candlestick. Dati pubblici, aggiornamento periodico.",
-      homeTitle: "Quota — Dashboard perpetual Bybit (USDT)",
-      listingsTitle: "Nuove listate e delisting — Quota",
+      homeTitle: "Dashboard perpetual Bybit e Binance | Quota Finance",
+      homeHeading: "Dashboard perpetual Bybit e Binance",
+      homeDesc:
+        "Prezzi, volume 24h e funding dei perpetual USDT su Bybit e Binance, open interest Bybit e mercati spot, con grafici a candele.",
+      listingsTitle: "Nuove quotazioni e delisting Bybit e Binance | Quota Finance",
+      listingsHeading: "Nuove quotazioni e delisting su Bybit e Binance",
       listingsDesc:
-        "In base al mercato scelto (Bybit/Binance, spot o derivati): strumenti aggiunti di recente (entro 14 giorni dalla data di listato dell’exchange) e simboli usciti dal trading negli ultimi 14 giorni.",
-      chartsTitle: "Grafici multipli Bybit — Quota",
+        "Coppie quotate negli ultimi 14 giorni e delisting recenti su Bybit e Binance, spot e derivati, con le date di ogni coppia.",
+      chartsTitle: "Grafici crypto multipli Bybit e Binance | Quota Finance",
+      chartsHeading: "Grafici crypto multipli in una schermata",
       chartsDesc:
-        "Griglia di grafici candlestick per perpetual USDT su Bybit, timeframe selezionabili.",
+        "Fino a 16 grafici a candele di Bybit e Binance insieme, con timeframe selezionabili, medie EMA e alert di prezzo.",
     },
     favoriteStar: {
       removeTitle: "Rimuovi dai preferiti",
@@ -352,15 +355,18 @@ export const TRANSLATIONS = {
         "Last updated: December 2026. For privacy requests contact the site owner via the channels listed on quota.finance (or the current domain).",
     },
     seo: {
-      defaultDescription:
-        "Quota — Bybit USDT linear perpetual dashboard: prices, 24h volume, funding, open interest, and candlestick charts. Public data, periodic updates.",
-      homeTitle: "Quota — Bybit perpetual dashboard (USDT)",
-      listingsTitle: "New listings & delisting — Quota",
+      homeTitle: "Bybit & Binance Perpetuals Dashboard | Quota Finance",
+      homeHeading: "Bybit and Binance perpetuals dashboard",
+      homeDesc:
+        "Prices, 24h volume and funding rates for USDT perpetuals on Bybit and Binance, Bybit open interest and spot markets, with candlestick charts.",
+      listingsTitle: "New Bybit & Binance Listings and Delistings | Quota Finance",
+      listingsHeading: "New listings and delistings on Bybit and Binance",
       listingsDesc:
-        "For the selected market (Bybit/Binance, spot or derivatives): recently listed instruments (within 14 days of the exchange listing date) and symbols removed from trading in the last 14 days.",
-      chartsTitle: "Multiple Bybit charts — Quota",
+        "Pairs listed in the last 14 days and recent delistings on Bybit and Binance, spot and derivatives, with dates for each pair.",
+      chartsTitle: "Multiple Crypto Charts: Bybit & Binance | Quota Finance",
+      chartsHeading: "Multiple crypto charts on one screen",
       chartsDesc:
-        "Grid of candlestick charts for Bybit USDT perpetuals, selectable timeframes.",
+        "Up to 16 Bybit and Binance candlestick charts side by side, with selectable timeframes, EMA lines and price alerts.",
     },
     favoriteStar: {
       removeTitle: "Remove from favorites",

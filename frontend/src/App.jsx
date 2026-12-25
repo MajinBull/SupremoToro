@@ -16,9 +16,9 @@ function ChartsRoutePlaceholder() {
 
 export default function App() {
   return (
-    <I18nProvider>
+    <BrowserRouter>
+      <I18nProvider>
       <AuthProvider>
-      <BrowserRouter>
         <MarketProvider>
         <TickerProvider>
           <PriceAlertsProvider>
@@ -28,6 +28,9 @@ export default function App() {
                     <Route index element={<DashboardPage />} />
                     <Route path="listings" element={<ListingsPage />} />
                     <Route path="charts" element={<ChartsRoutePlaceholder />} />
+                    <Route path="it" element={<DashboardPage />} />
+                    <Route path="it/listings" element={<ListingsPage />} />
+                    <Route path="it/charts" element={<ChartsRoutePlaceholder />} />
                     <Route path="*" element={<Navigate to="/" replace />} />
                   </Route>
                 </Routes>
@@ -35,8 +38,8 @@ export default function App() {
           </PriceAlertsProvider>
         </TickerProvider>
         </MarketProvider>
-      </BrowserRouter>
       </AuthProvider>
-    </I18nProvider>
+      </I18nProvider>
+    </BrowserRouter>
   );
 }

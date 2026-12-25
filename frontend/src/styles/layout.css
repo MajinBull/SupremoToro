@@ -127,6 +127,26 @@
   font-size: var(--fs-sm);
 }
 
+.page-intro {
+  flex-shrink: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  padding: 0.5rem var(--gutter);
+  border-bottom: 1px solid var(--border);
+}
+
+.page-intro h1 {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.page-intro p {
+  color: var(--text-muted);
+  font-size: var(--fs-xs);
+}
+
 /* Struttura comune delle pagine */
 .page {
   flex: 1;

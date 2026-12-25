@@ -4,8 +4,9 @@ import {
   useContext,
   useEffect,
   useMemo,
-  useState,
 } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import { localizedPath, splitPath } from "../seo.js";
 import { TRANSLATIONS } from "./translations.js";
 
 const STORAGE_KEY = "quota:locale";
@@ -39,23 +40,36 @@ function readStoredLocale() {
   return "en";
 }
 
+/** Chi aveva scelto l'italiano e apre un URL inglese passa a quello italiano. */
+export function applyStoredLocale() {
+  const { pathname, search, hash } = window.location;
+  const { locale, path } = splitPath(pathname);
+  if (locale === "en" && readStoredLocale() === "it") {
+    window.history.replaceState(null, "", localizedPath(path, "it") + search + hash);
+  }
+}
+
 const I18nContext = createContext(null);
 
 export function I18nProvider({ children }) {
-  const [locale, setLocaleState] = useState(() => readStoredLocale());
+  const { locale, path } = splitPath(useLocation().pathname);
+  const navigate = useNavigate();
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, locale);
-    } catch {
-      /* ignore */
-    }
-    document.documentElement.lang = locale === "en" ? "en" : "it";
+    document.documentElement.lang = locale;
   }, [locale]);
 
-  const setLocale = useCallback((next) => {
-    setLocaleState(next === "en" ? "en" : "it");
-  }, []);
+  const setLocale = useCallback(
+    (next) => {
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch {
+        /* ignore */
+      }
+      navigate(localizedPath(path, next));
+    },
+    [navigate, path],
+  );
 
   const dict = TRANSLATIONS[locale] ?? TRANSLATIONS.it;
 
