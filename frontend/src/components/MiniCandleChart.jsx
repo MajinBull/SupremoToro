@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ColorType, LineStyle, createChart } from "lightweight-charts";
-import { fetchKlines } from "../api.js";
+import { pollKlines } from "../api.js";
 import { subscribePublicTrade } from "../bybitPublicWs.js";
 import {
   applyKlineCandles,
@@ -63,7 +63,7 @@ export default function MiniCandleChart({
   const emaOptsRef = useRef({ e10: false, e60: false, e223: false });
   emaOptsRef.current = { e10: ema10On, e60: ema60On, e223: ema223On };
   const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState(null);
+  const [err, setErr] = useState(false);
   /** Dopo tasto destro: posizione campanella conferma alert (coordinate dentro mini-chart-body). */
   const [pendingAlertUi, setPendingAlertUi] = useState(null);
   const pendingBellRef = useRef(null);
@@ -267,14 +267,18 @@ export default function MiniCandleChart({
     if (!symbol || !seriesRef.current) return;
 
     let cancelled = false;
-    let firstLoad = true;
+    setLoading(true);
+    setErr(false);
 
-    async function load() {
-      if (firstLoad) setLoading(true);
-      setErr(null);
-      try {
-        const { candles } = await fetchKlines(symbol, interval, marketQuery);
-        if (cancelled || !seriesRef.current) return;
+    const stopPolling = pollKlines({
+      symbol,
+      interval,
+      marketQuery,
+      pollMs,
+      onCandles: (candles) => {
+        if (!seriesRef.current) return;
+        setLoading(false);
+        setErr(false);
         const data = candles.map((c) => ({
           time: c.time,
           open: c.open,
@@ -304,18 +308,12 @@ export default function MiniCandleChart({
         if (last && Number.isFinite(last.close)) {
           processPriceUpdateRef.current(symbol, last.close);
         }
-      } catch (e) {
-        if (!cancelled) setErr(e.message || t("miniChart.loadError"));
-      } finally {
-        if (!cancelled && firstLoad) {
-          firstLoad = false;
-          setLoading(false);
-        }
-      }
-    }
-
-    load();
-    const pollId = window.setInterval(load, pollMs);
+      },
+      onError: () => {
+        setLoading(false);
+        setErr(true);
+      },
+    });
 
     let unsubTrade = () => {};
     const bybitTradeCategory =
@@ -367,7 +365,7 @@ export default function MiniCandleChart({
 
     return () => {
       cancelled = true;
-      window.clearInterval(pollId);
+      stopPolling();
       unsubTrade();
     };
   }, [
@@ -375,7 +373,6 @@ export default function MiniCandleChart({
     interval,
     pollMs,
     liveTrades,
-    t,
     marketQuery.exchange,
     marketQuery.market,
   ]);
@@ -392,7 +389,7 @@ export default function MiniCandleChart({
           <FavoriteStar symbol={symbol} />
         </span>
       </div>
-      {err && <div className="mini-chart-err">{err}</div>}
+      {err && <div className="mini-chart-err">{t("miniChart.loadError")}</div>}
       <div
         className="mini-chart-body"
         ref={containerRef}

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createChart, ColorType } from "lightweight-charts";
 import Dialog from "./Dialog.jsx";
 import Segmented from "./Segmented.jsx";
-import { defaultPollMs, fetchKlines } from "../api.js";
+import { defaultPollMs, pollKlines } from "../api.js";
 import { subscribePublicTrade } from "../bybitPublicWs.js";
 import { TIMEFRAMES } from "../timeframes.js";
 import {
@@ -16,7 +16,7 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 import { useMarket } from "../MarketContext.jsx";
 
 /**
- * Pannello laterale: grafico candlestick con refresh al cambio simbolo/intervallo.
+ * Finestra del grafico singolo: candlestick con refresh al cambio simbolo/intervallo.
  */
 export default function ChartPanel({
   symbol,
@@ -33,7 +33,7 @@ export default function ChartPanel({
   const formingBarRef = useRef(null);
   const [chartInterval, setChartInterval] = useState(TIMEFRAMES[2].value);
   const [loading, setLoading] = useState(false);
-  const [err, setErr] = useState(null);
+  const [err, setErr] = useState(false);
 
   useEffect(() => {
     if (!open || !symbol || !containerRef.current) return;
@@ -87,14 +87,18 @@ export default function ChartPanel({
     if (!open || !symbol || !seriesRef.current) return;
 
     let cancelled = false;
-    let firstLoad = true;
+    setLoading(true);
+    setErr(false);
 
-    async function load() {
-      if (firstLoad) setLoading(true);
-      setErr(null);
-      try {
-        const { candles } = await fetchKlines(symbol, chartInterval, marketQuery);
-        if (cancelled || !seriesRef.current) return;
+    const stopPolling = pollKlines({
+      symbol,
+      interval: chartInterval,
+      marketQuery,
+      pollMs: defaultPollMs(marketQuery.exchange),
+      onCandles: (candles) => {
+        if (!seriesRef.current) return;
+        setLoading(false);
+        setErr(false);
         const data = candles.map((c) => ({
           time: c.time,
           open: c.open,
@@ -120,18 +124,12 @@ export default function ChartPanel({
             close: last.close,
           };
         }
-      } catch (e) {
-        if (!cancelled) setErr(e.message || t("chartPanel.loadError"));
-      } finally {
-        if (!cancelled && firstLoad) {
-          firstLoad = false;
-          setLoading(false);
-        }
-      }
-    }
-
-    load();
-    const pollId = window.setInterval(load, defaultPollMs(marketQuery.exchange));
+      },
+      onError: () => {
+        setLoading(false);
+        setErr(true);
+      },
+    });
 
     let unsubTrade = () => {};
     const bybitTradeCategory =
@@ -179,7 +177,7 @@ export default function ChartPanel({
 
     return () => {
       cancelled = true;
-      window.clearInterval(pollId);
+      stopPolling();
       unsubTrade();
     };
   }, [
@@ -187,7 +185,6 @@ export default function ChartPanel({
     symbol,
     chartInterval,
     liveTrades,
-    t,
     marketQuery.exchange,
     marketQuery.market,
   ]);
@@ -195,7 +192,7 @@ export default function ChartPanel({
   if (!open || !symbol) return null;
 
   return (
-    <Dialog side title={symbol} onClose={onClose}>
+    <Dialog wide title={symbol} onClose={onClose}>
       <div className="chart-panel-bar">
         <Segmented
           label={t("charts.timeframe")}
@@ -204,7 +201,7 @@ export default function ChartPanel({
           onChange={setChartInterval}
         />
       </div>
-      {err && <div className="error-banner">{err}</div>}
+      {err && <div className="error-banner">{t("chartPanel.loadError")}</div>}
       <div className="chart-container" ref={containerRef}>
         {loading && <div className="chart-loading">{t("chartPanel.loading")}</div>}
       </div>

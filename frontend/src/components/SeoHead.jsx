@@ -13,7 +13,6 @@ function siteBase() {
 function routeSeoKey(pathname) {
   if (pathname === "/listings") return "listings";
   if (pathname === "/charts") return "charts";
-  if (pathname === "/signals") return "signals";
   return "home";
 }
 
@@ -52,17 +51,13 @@ export default function SeoHead() {
       ? t("seo.homeTitle")
       : seoKey === "listings"
         ? t("seo.listingsTitle")
-        : seoKey === "charts"
-          ? t("seo.chartsTitle")
-          : t("seo.signalsTitle");
+        : t("seo.chartsTitle");
   const description =
     seoKey === "home"
       ? t("seo.defaultDescription")
       : seoKey === "listings"
         ? t("seo.listingsDesc")
-        : seoKey === "charts"
-          ? t("seo.chartsDesc")
-          : t("seo.signalsDesc");
+        : t("seo.chartsDesc");
 
   useEffect(() => {
     document.title = title;

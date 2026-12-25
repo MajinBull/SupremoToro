@@ -3,9 +3,9 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 
 /**
  * Finestra modale unica del sito, su <dialog> nativo (focus, Esc e sfondo inerte inclusi).
- * `side` la ancora a destra a tutta altezza. Montarla solo quando è aperta.
+ * `wide` la allarga per i grafici (tutto schermo su telefono). Montarla solo quando è aperta.
  */
-export default function Dialog({ title, onClose, side = false, children }) {
+export default function Dialog({ title, onClose, wide = false, children }) {
   const { t } = useI18n();
   const ref = useRef(null);
   const titleId = useId();
@@ -20,7 +20,7 @@ export default function Dialog({ title, onClose, side = false, children }) {
   return (
     <dialog
       ref={ref}
-      className={`dialog${side ? " dialog--side" : ""}`}
+      className={`dialog${wide ? " dialog--wide" : ""}`}
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();

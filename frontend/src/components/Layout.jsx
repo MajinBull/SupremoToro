@@ -16,7 +16,6 @@ const NAV_ITEMS = [
   { to: "/", key: "dashboard" },
   { to: "/listings", key: "listings" },
   { to: "/charts", key: "charts" },
-  { to: "/signals", key: "signals" },
 ];
 
 const MARKET_PRESETS = [

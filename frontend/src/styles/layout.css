@@ -161,12 +161,6 @@
   font-size: var(--fs-sm);
 }
 
-.page-head-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
 .toolbar {
   flex-shrink: 0;
   display: flex;

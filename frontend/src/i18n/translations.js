@@ -10,7 +10,6 @@ export const TRANSLATIONS = {
       dashboard: "Dashboard",
       listings: "Listati / delist",
       charts: "Grafici multipli",
-      signals: "Segnali",
     },
     auth: {
       signIn: "Accedi",
@@ -85,27 +84,6 @@ export const TRANSLATIONS = {
       emptyDelisted: "Nessun annuncio di delisting negli ultimi 14 giorni.",
       marketContext: "{exchange} · {segment}",
     },
-    signals: {
-      title: "Segnali",
-      refresh: "Aggiorna analisi",
-      previousHighTitle: "Avvicinamento al massimo precedente",
-      previousHighRule:
-        "La distanza richiesta è il {factor}% dell'escursione minimo-massimo del giorno precedente. La prima scansione crea solo la baseline.",
-      scanning: "Analisi {done} di {total} simboli...",
-      scanned: "Analizzati {done} simboli · {failed} non disponibili",
-      currentPrice: "Prezzo al segnale",
-      previousHigh: "Massimo precedente",
-      previousRange: "Escursione precedente",
-      distance: "Distanza",
-      dynamicThreshold: "Soglia dinamica",
-      waiting: "I segnali appariranno progressivamente durante l'analisi.",
-      empty: "Baseline pronta. In attesa di un nuovo ingresso nella soglia dinamica.",
-      chartAria: "Grafico del segnale {symbol}",
-      chartLoading: "Caricamento grafico...",
-      chartError: "Grafico non disponibile",
-      chartPreviousHigh: "Max prec.",
-      chartSignal: "Segnale",
-    },
     charts: {
       grid: "Grafici per pagina",
       timeframe: "Timeframe",
@@ -154,11 +132,11 @@ export const TRANSLATIONS = {
       rotate5min: "5 min",
     },
     chartPanel: {
-      loadError: "Errore caricamento kline",
+      loadError: "Dati non disponibili, riprovo tra poco…",
       loading: "Caricamento…",
     },
     miniChart: {
-      loadError: "Errore kline",
+      loadError: "Dati non disponibili, riprovo tra poco…",
       bodyTitle:
         "Tasto destro sul grafico → clic sulla campanella per creare un alert a quel prezzo",
       alertPriceTitle: "Alert a {price}",
@@ -197,9 +175,6 @@ export const TRANSLATIONS = {
       chartsTitle: "Grafici multipli Bybit — Quota",
       chartsDesc:
         "Griglia di grafici candlestick per perpetual USDT su Bybit, timeframe selezionabili.",
-      signalsTitle: "Segnali di mercato — Quota",
-      signalsDesc:
-        "Segnali tecnici sul mercato selezionato, incluso l'avvicinamento al massimo del giorno precedente.",
     },
     favoriteStar: {
       removeTitle: "Rimuovi dai preferiti",
@@ -225,7 +200,6 @@ export const TRANSLATIONS = {
       dashboard: "Dashboard",
       listings: "Listed / delisted",
       charts: "Multiple charts",
-      signals: "Signals",
     },
     auth: {
       signIn: "Sign in",
@@ -298,27 +272,6 @@ export const TRANSLATIONS = {
       emptyDelisted: "No delisting announcements in the last 14 days.",
       marketContext: "{exchange} · {segment}",
     },
-    signals: {
-      title: "Signals",
-      refresh: "Refresh analysis",
-      previousHighTitle: "Approaching the previous high",
-      previousHighRule:
-        "The required distance is {factor}% of the previous day's low-to-high range. The initial scan only creates the baseline.",
-      scanning: "Scanning {done} of {total} symbols...",
-      scanned: "Scanned {done} symbols · {failed} unavailable",
-      currentPrice: "Price at signal",
-      previousHigh: "Previous high",
-      previousRange: "Previous range",
-      distance: "Distance",
-      dynamicThreshold: "Dynamic threshold",
-      waiting: "Signals will appear progressively during the scan.",
-      empty: "Baseline ready. Waiting for a new entry into the dynamic threshold.",
-      chartAria: "{symbol} signal chart",
-      chartLoading: "Loading chart...",
-      chartError: "Chart unavailable",
-      chartPreviousHigh: "Prev. high",
-      chartSignal: "Signal",
-    },
     charts: {
       grid: "Charts per page",
       timeframe: "Timeframe",
@@ -365,11 +318,11 @@ export const TRANSLATIONS = {
       rotate5min: "5 min",
     },
     chartPanel: {
-      loadError: "Failed to load candles",
+      loadError: "Data unavailable, retrying shortly…",
       loading: "Loading…",
     },
     miniChart: {
-      loadError: "Kline error",
+      loadError: "Data unavailable, retrying shortly…",
       bodyTitle:
         "Right-click the chart → click the bell to create an alert at that price",
       alertPriceTitle: "Alert at {price}",
@@ -408,9 +361,6 @@ export const TRANSLATIONS = {
       chartsTitle: "Multiple Bybit charts — Quota",
       chartsDesc:
         "Grid of candlestick charts for Bybit USDT perpetuals, selectable timeframes.",
-      signalsTitle: "Market signals — Quota",
-      signalsDesc:
-        "Technical signals for the selected market, including proximity to the previous day's high.",
     },
     favoriteStar: {
       removeTitle: "Remove from favorites",

@@ -71,16 +71,19 @@ function parseBybitKlineBody(body, symbol, interval) {
 }
 
 /** Fallback: proxy CORS (IP del proxy; può fallire se anche lì Bybit blocca). */
-async function fetchKlinesViaAllOrigins(symbol, interval, limit = 500) {
+async function fetchKlinesViaAllOrigins(symbol, interval) {
   const q = new URLSearchParams({
     category: "linear",
     symbol: symbol.toUpperCase(),
     interval: String(interval),
-    limit: String(limit),
+    limit: "500",
   });
   const target = `https://api.bybit.com/v5/market/kline?${q}`;
   const proxied = `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`;
-  const res = await fetch(proxied, { cache: "no-store" });
+  const res = await fetch(proxied, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+  });
   if (!res.ok) throw new Error(`proxy klines ${res.status}`);
   const body = await res.json();
   return parseBybitKlineBody(body, symbol, interval);
@@ -91,20 +94,20 @@ async function fetchKlinesViaAllOrigins(symbol, interval, limit = 500) {
  * @param {string} interval
  * @param {{ exchange?: string, market?: string }} [options]
  */
-export async function fetchKlines(symbol, interval, options = {}) {
+async function fetchKlines(symbol, interval, options = {}) {
   const exchange = options.exchange ?? "bybit";
   const market = options.market ?? "derivatives";
-  const limit = Math.min(Math.max(Number(options.limit) || 500, 1), 500);
   const q = new URLSearchParams({
     symbol,
     interval,
-    limit: String(limit),
+    limit: "500",
     exchange,
     market,
   });
   try {
     const res = await fetch(apiUrl(`/api/klines?${q}`), {
       headers: JSON_HEADERS,
+      signal: AbortSignal.timeout(15_000),
       cache: "no-store",
     });
     const data = await res.json();
@@ -116,11 +119,44 @@ export async function fetchKlines(symbol, interval, options = {}) {
   } catch (e) {
     if (exchange === "bybit" && market === "derivatives") {
       try {
-        return await fetchKlinesViaAllOrigins(symbol, interval, limit);
+        return await fetchKlinesViaAllOrigins(symbol, interval);
       } catch {
         throw e;
       }
     }
     throw e;
   }
+}
+
+/**
+ * Carica le candele e le tiene aggiornate. Gli errori momentanei (rete, risveglio del PC)
+ * vengono ritentati in silenzio dopo 3 s, 6 s, …; `onError` arriva solo dal terzo di fila.
+ * @returns {() => void} stop
+ */
+export function pollKlines({ symbol, interval, marketQuery, pollMs, onCandles, onError }) {
+  let stopped = false;
+  let failures = 0;
+  let timer;
+
+  async function load() {
+    try {
+      const { candles } = await fetchKlines(symbol, interval, marketQuery);
+      if (stopped) return;
+      onCandles(candles);
+      failures = 0;
+    } catch (e) {
+      if (stopped) return;
+      failures += 1;
+      console.warn("[klines]", symbol, e);
+      if (failures >= 3) onError();
+    }
+    const delay = failures ? Math.min(pollMs, 3000 * 2 ** (failures - 1)) : pollMs;
+    timer = setTimeout(load, delay);
+  }
+
+  load();
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+  };
 }
