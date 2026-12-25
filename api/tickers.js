@@ -8,7 +8,6 @@ import {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-  res.setHeader("Pragma", "no-cache");
   try {
     const { exchange = "bybit", market = "derivatives" } = req.query;
     await ensureSymbolsLoaded(exchange, market);
@@ -19,6 +18,8 @@ export default async function handler(req, res) {
     }
     const marketKey = marketKeyFromQuery(exchange, market);
     const rows = await fetchTickerRowsForMarket(marketKey, known);
+    // Una risposta condivisa tra tutti i visitatori; gli errori restano no-store.
+    res.setHeader("Cache-Control", "s-maxage=10");
     res.status(200).json({
       updatedAt: new Date().toISOString(), rows, exchange, market, marketKey,
     });

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createChart, ColorType } from "lightweight-charts";
 import Dialog from "./Dialog.jsx";
 import Segmented from "./Segmented.jsx";
-import { fetchKlines } from "../api.js";
+import { defaultPollMs, fetchKlines } from "../api.js";
 import { subscribePublicTrade } from "../bybitPublicWs.js";
 import { TIMEFRAMES } from "../timeframes.js";
 import {
@@ -22,7 +22,6 @@ export default function ChartPanel({
   symbol,
   open,
   onClose,
-  pollMs = 1000,
   liveTrades = true,
 }) {
   const { t } = useI18n();
@@ -132,7 +131,7 @@ export default function ChartPanel({
     }
 
     load();
-    const pollId = window.setInterval(load, pollMs);
+    const pollId = window.setInterval(load, defaultPollMs(marketQuery.exchange));
 
     let unsubTrade = () => {};
     const bybitTradeCategory =
@@ -187,7 +186,6 @@ export default function ChartPanel({
     open,
     symbol,
     chartInterval,
-    pollMs,
     liveTrades,
     t,
     marketQuery.exchange,

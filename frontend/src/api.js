@@ -14,6 +14,11 @@ function apiUrl(path) {
   return `${API_BASE}${path}`;
 }
 
+/** Ogni refresh candele passa da Vercel (10 GB/mese): Bybit è già live via WebSocket, Binance no. */
+export function defaultPollMs(exchange) {
+  return exchange === "bybit" ? 60_000 : 10_000;
+}
+
 /** @param {{ exchange?: string, market?: string }} [params] */
 export async function fetchPerpetuals(params = {}) {
   const exchange = params.exchange ?? "bybit";

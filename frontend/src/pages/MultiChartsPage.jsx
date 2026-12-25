@@ -6,6 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { defaultPollMs } from "../api.js";
 import { useFavorites } from "../FavoritesContext.jsx";
 import { useTickers } from "../TickerContext.jsx";
 import { TIMEFRAMES } from "../timeframes.js";
@@ -19,11 +20,9 @@ import { useI18n } from "../i18n/I18nContext.jsx";
 /** Celle della griglia: 2×2, 3×3 o 4×4 (su telefono 1 o 2 colonne, vedi charts.css) */
 const GRID_COUNTS = [4, 9, 16];
 
-/** Secondi tra un refresh REST delle candele (allineamento; movimento live via WebSocket). */
+/** Secondi tra un refresh REST delle candele; 0 = automatico (vedi defaultPollMs). */
 const DATA_POLL_OPTIONS = [
-  { value: 1, label: "1 s" },
-  { value: 3, label: "3 s" },
-  { value: 5, label: "5 s" },
+  { value: 0, label: "Auto" },
   { value: 10, label: "10 s" },
   { value: 15, label: "15 s" },
   { value: 30, label: "30 s" },
@@ -90,11 +89,10 @@ function loadSortMode() {
 function loadDataPollSec() {
   try {
     const stored = localStorage.getItem(STORAGE_DATA_POLL);
-    if (stored === null || stored === "") return 1;
     const raw = Number(stored);
-    return DATA_POLL_OPTIONS.some((o) => o.value === raw) ? raw : 1;
+    return DATA_POLL_OPTIONS.some((o) => o.value === raw) ? raw : 0;
   } catch {
-    return 1;
+    return 0;
   }
 }
 
@@ -422,7 +420,7 @@ export default function MultiChartsPage() {
     return () => window.clearTimeout(id);
   }, [rotateSec, pageCount, rotationPaused, goToNextGroup]);
 
-  const pollMs = dataPollSec * 1000;
+  const pollMs = dataPollSec * 1000 || defaultPollMs(marketQuery.exchange);
 
   const activeAlerts = priceAlerts.filter((a) => !a.triggeredAt).length;
 

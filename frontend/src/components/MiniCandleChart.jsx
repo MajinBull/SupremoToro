@@ -44,7 +44,7 @@ function formatTimeScaleLabel(time, locale) {
 export default function MiniCandleChart({
   symbol,
   interval,
-  pollMs = 1000,
+  pollMs,
   liveTrades = true,
   ema10On = false,
   ema60On = false,
