@@ -159,13 +159,14 @@ export async function fetchSpotTickers() {
 /**
  * Candele spot (stessi codici interval della linear Bybit v5).
  */
-export async function fetchSpotKlines(symbol, interval, limit = "500") {
+export async function fetchSpotKlines(symbol, interval, limit = "500", end) {
   const cap = Math.min(Number(limit) || 500, 1000);
   const result = await bybitGet("/v5/market/kline", {
     category: "spot",
     symbol,
     interval: String(interval),
     limit: String(cap),
+    ...(Number(end) > 0 && { end: String(Number(end)) }),
   });
 
   const raw = result.list || [];

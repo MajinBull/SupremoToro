@@ -126,13 +126,14 @@ export function binanceIntervalFromBybit(interval) {
   return map[i] || "15m";
 }
 
-export async function fetchBinanceSpotKlines(symbol, interval, limit = 500) {
+export async function fetchBinanceSpotKlines(symbol, interval, limit = 500, end) {
   const bi = binanceIntervalFromBybit(interval);
   const cap = Math.min(Number(limit) || 500, 1000);
   const q = new URLSearchParams({
     symbol: symbol.toUpperCase(),
     interval: bi,
     limit: String(cap),
+    ...(Number(end) > 0 && { endTime: String(Number(end)) }),
   });
   const raw = await binanceJson(`${BINANCE_SPOT}/api/v3/klines?${q}`);
   if (!Array.isArray(raw)) return [];
@@ -146,13 +147,14 @@ export async function fetchBinanceSpotKlines(symbol, interval, limit = 500) {
   }));
 }
 
-export async function fetchBinanceFuturesKlines(symbol, interval, limit = 500) {
+export async function fetchBinanceFuturesKlines(symbol, interval, limit = 500, end) {
   const bi = binanceIntervalFromBybit(interval);
   const cap = Math.min(Number(limit) || 500, 1500);
   const q = new URLSearchParams({
     symbol: symbol.toUpperCase(),
     interval: bi,
     limit: String(cap),
+    ...(Number(end) > 0 && { endTime: String(Number(end)) }),
   });
   const raw = await binanceJson(`${BINANCE_FUTURES}/fapi/v1/klines?${q}`);
   if (!Array.isArray(raw)) return [];

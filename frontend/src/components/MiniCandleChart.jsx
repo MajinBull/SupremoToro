@@ -8,6 +8,7 @@ import {
   priceFormatForCandles,
   safeCandlestickUpdate,
 } from "../chartKlineUpdate.js";
+import { loadHistoryOnScroll } from "../klineHistory.js";
 import { candleFromTrade } from "../tradeBarUpdate.js";
 import { applyEmaToLineSeries } from "../ema.js";
 import { normalizeAlertSymbol } from "../priceAlertsLogic.js";
@@ -275,8 +276,9 @@ export default function MiniCandleChart({
       interval,
       marketQuery,
       pollMs,
-      onCandles: (candles) => {
+      onCandles: (candles, full) => {
         if (!seriesRef.current) return;
+        if (full) klineMetaRef.current = null;
         setLoading(false);
         setErr(false);
         const data = candles.map((c) => ({
@@ -315,6 +317,17 @@ export default function MiniCandleChart({
       },
     });
 
+    const stopHistory = loadHistoryOnScroll({
+      chart: chartRef.current,
+      series: seriesRef.current,
+      symbol,
+      interval,
+      marketQuery,
+      isReady: () => klineMetaRef.current !== null,
+      onPrepend: refreshEmaLines,
+    });
+
+    let emaTimer = null;
     let unsubTrade = () => {};
     const bybitTradeCategory =
       marketQuery.exchange === "bybit"
@@ -354,7 +367,11 @@ export default function MiniCandleChart({
               lastT: state.time,
             };
           }
-          refreshEmaLines();
+          // Ricalcolo su tutta la serie: al massimo due volte al secondo, non a ogni eseguito.
+          emaTimer ??= setTimeout(() => {
+            emaTimer = null;
+            refreshEmaLines();
+          }, 500);
           if (Number.isFinite(state.close)) {
             processPriceUpdateRef.current(symbol, state.close);
           }
@@ -366,6 +383,8 @@ export default function MiniCandleChart({
     return () => {
       cancelled = true;
       stopPolling();
+      stopHistory();
+      clearTimeout(emaTimer);
       unsubTrade();
     };
   }, [
@@ -373,6 +392,8 @@ export default function MiniCandleChart({
     interval,
     pollMs,
     liveTrades,
+    // Cambiando lingua il grafico viene ricreato vuoto: vanno ricaricate le candele.
+    locale,
     marketQuery.exchange,
     marketQuery.market,
   ]);

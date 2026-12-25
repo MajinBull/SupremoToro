@@ -121,6 +121,7 @@ app.get("/api/klines", async (req, res) => {
     symbol,
     interval = "15",
     limit = "500",
+    end,
     exchange,
     market,
   } = req.query;
@@ -136,6 +137,7 @@ app.get("/api/klines", async (req, res) => {
       symbol.toUpperCase(),
       interval,
       limit,
+      end,
     );
     res.json({
       symbol: symbol.toUpperCase(),

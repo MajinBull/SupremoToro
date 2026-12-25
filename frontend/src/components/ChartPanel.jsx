@@ -11,6 +11,7 @@ import {
   priceFormatForCandles,
   safeCandlestickUpdate,
 } from "../chartKlineUpdate.js";
+import { loadHistoryOnScroll } from "../klineHistory.js";
 import { candleFromTrade } from "../tradeBarUpdate.js";
 import { useI18n } from "../i18n/I18nContext.jsx";
 import { useMarket } from "../MarketContext.jsx";
@@ -95,8 +96,9 @@ export default function ChartPanel({
       interval: chartInterval,
       marketQuery,
       pollMs: defaultPollMs(marketQuery.exchange),
-      onCandles: (candles) => {
+      onCandles: (candles, full) => {
         if (!seriesRef.current) return;
+        if (full) klineMetaRef.current = null;
         setLoading(false);
         setErr(false);
         const data = candles.map((c) => ({
@@ -129,6 +131,15 @@ export default function ChartPanel({
         setLoading(false);
         setErr(true);
       },
+    });
+
+    const stopHistory = loadHistoryOnScroll({
+      chart: chartRef.current,
+      series: seriesRef.current,
+      symbol,
+      interval: chartInterval,
+      marketQuery,
+      isReady: () => klineMetaRef.current !== null,
     });
 
     let unsubTrade = () => {};
@@ -178,6 +189,7 @@ export default function ChartPanel({
     return () => {
       cancelled = true;
       stopPolling();
+      stopHistory();
       unsubTrade();
     };
   }, [

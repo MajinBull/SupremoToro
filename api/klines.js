@@ -5,7 +5,7 @@ export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
   res.setHeader("Pragma", "no-cache");
   const {
-    symbol, interval = "15", limit = "500",
+    symbol, interval = "15", limit = "500", end,
     exchange = "bybit", market = "derivatives",
   } = req.query;
   if (!symbol || typeof symbol !== "string") {
@@ -14,7 +14,7 @@ export default async function handler(req, res) {
   try {
     const marketKey = marketKeyFromQuery(exchange, market);
     const candles = await fetchKlinesForMarket(
-      marketKey, symbol.toUpperCase(), interval, limit,
+      marketKey, symbol.toUpperCase(), interval, limit, end,
     );
     res.status(200).json({
       symbol: symbol.toUpperCase(),

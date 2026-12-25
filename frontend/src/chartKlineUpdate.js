@@ -75,6 +75,11 @@ function patchRightOffsetNextFrames(chart, bars = CHART_RIGHT_OFFSET_BARS) {
   });
 }
 
+/** Reimpostare il margine riporta all'ultima candela: da non fare se si sta guardando lo storico. */
+function keepRightOffset(chart) {
+  if (chart.timeScale().scrollPosition() >= 0) patchRightOffsetNextFrames(chart);
+}
+
 /**
  * Con `autoScale: true` (default LW) lo scroll verticale sul pannello è ignorato.
  * Dopo un fit orizzontale, si riallinea la scala al dato visibile poi si imposta
@@ -126,18 +131,26 @@ export function zoomToRecentBars(
 }
 
 /**
- * Aggiorna la serie candlestick con i dati Bybit senza ridisegnare tutto ogni volta:
- * - prima load / cambio finestra → setData + zoom sulle ultime candele
- * - stessa candela (stesso time) → update() così LW ridisegna OHLC in tempo reale
- * - nuova candela (time maggiore) → update() append
+ * Unisce candele REST a quelle presenti: a parità di orario vince REST, il resto resta com'è
+ * (storico più vecchio, barre più nuove già create dal WebSocket). Entrambe cronologiche.
  */
+export function mergeCandles(current, bars) {
+  const first = bars[0].time;
+  const last = bars[bars.length - 1].time;
+  return [
+    ...current.filter((c) => c.time < first),
+    ...bars,
+    ...current.filter((c) => c.time > last),
+  ];
+}
 
 /**
+ * Prima load (metaRef vuoto): setData + zoom sulle ultime candele. Poi: unione, senza spostare la vista.
  * @param {*} series ISeriesApi candlestick
  * @param {*} chart IChartApi
  * @param {Array<{time, open, high, low, close}>} bars
  * @param {{ current: { firstT: number, lastT: number } | null }} metaRef
- * @param {(bars: Array) => object | undefined} applyPriceFormat optional
+ * @param {(bars: Array) => object} priceFormat
  * @param {number} [zoomVisibleBars] candele visibili inizialmente (default {@link DEFAULT_ZOOM_VISIBLE_BARS})
  */
 export function applyKlineCandles(
@@ -145,98 +158,18 @@ export function applyKlineCandles(
   chart,
   bars,
   metaRef,
-  applyPriceFormat,
+  priceFormat,
   zoomVisibleBars = DEFAULT_ZOOM_VISIBLE_BARS
 ) {
   if (!series || !bars.length) return;
 
-  const firstT = Number(bars[0].time);
-  const lastBar = bars[bars.length - 1];
-  const lastT = Number(lastBar.time);
-  const prev = metaRef.current;
-
-  const fullReload = (doZoom) => {
-    if (applyPriceFormat) {
-      series.applyOptions({ priceFormat: applyPriceFormat(bars) });
-    }
+  if (!metaRef.current) {
+    series.applyOptions({ priceFormat: priceFormat(bars) });
     series.setData(bars);
-    if (doZoom && chart) {
-      zoomToRecentBars(chart, bars.length, zoomVisibleBars);
-    }
-    metaRef.current = { firstT, lastT };
-  };
-
-  if (!prev) {
-    fullReload(true);
-    return;
+    zoomToRecentBars(chart, bars.length, zoomVisibleBars);
+  } else {
+    series.setData(mergeCandles(series.data(), bars));
+    keepRightOffset(chart);
   }
-
-  const prevLastT = Number(prev.lastT);
-  if (!Number.isFinite(lastT) || !Number.isFinite(prevLastT)) {
-    fullReload(true);
-    return;
-  }
-
-  const seriesLast = getSeriesLastBarTimeSec(series);
-
-  // Snapshot REST ancora sulla candela precedente mentre il WS ha già aggiunto barre:
-  // update() indietro nel tempo fa throw ("Cannot update oldest data").
-  if (Number.isFinite(seriesLast) && lastT < seriesLast) {
-    metaRef.current = {
-      firstT: prev.firstT ?? firstT,
-      lastT: Math.max(prevLastT, seriesLast),
-    };
-    return;
-  }
-
-  // lastT < prevLastT: REST “indietro” rispetto al meta o clock strano
-  if (lastT < prevLastT) {
-    if (Number.isFinite(seriesLast) && seriesLast > lastT) {
-      metaRef.current = {
-        firstT: prev.firstT ?? firstT,
-        lastT: Math.max(prevLastT, seriesLast),
-      };
-      return;
-    }
-    fullReload(true);
-    return;
-  }
-
-  // Stessa candela: solo OHLC (non usare setData se cambia solo la prima candela
-  // della finestra API — altrimenti tutti i grafici lampeggiano a ogni poll).
-  if (lastT === prevLastT) {
-    if (!safeCandlestickUpdate(series, lastBar)) {
-      metaRef.current = {
-        firstT: prev.firstT ?? firstT,
-        lastT: Number.isFinite(seriesLast) ? seriesLast : lastT,
-      };
-      return;
-    }
-    metaRef.current = { firstT, lastT };
-    patchRightOffsetNextFrames(chart);
-    return;
-  }
-
-  // Nuova/e candela/e: chiudi la precedente se ancora nel payload, poi append
-  const prevLastBar = bars.find((b) => Number(b.time) === prevLastT);
-  if (prevLastBar && !safeCandlestickUpdate(series, prevLastBar)) {
-    metaRef.current = {
-      firstT: prev.firstT ?? firstT,
-      lastT: Number.isFinite(seriesLast) ? seriesLast : prevLastT,
-    };
-    return;
-  }
-  for (const b of bars) {
-    const t = Number(b.time);
-    if (t > prevLastT && !safeCandlestickUpdate(series, b)) {
-      const sl = getSeriesLastBarTimeSec(series);
-      metaRef.current = {
-        firstT: prev.firstT ?? firstT,
-        lastT: Number.isFinite(sl) ? sl : prevLastT,
-      };
-      return;
-    }
-  }
-  metaRef.current = { firstT, lastT };
-  patchRightOffsetNextFrames(chart);
+  metaRef.current = { firstT: bars[0].time, lastT: getSeriesLastBarTimeSec(series) };
 }

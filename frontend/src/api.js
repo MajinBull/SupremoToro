@@ -49,6 +49,9 @@ export async function fetchTickers(params = {}) {
   return data;
 }
 
+/** Candele del primo caricamento; le precedenti arrivano scorrendo (klineHistory.js). */
+export const KLINE_FIRST_LOAD = 500;
+
 function parseBybitKlineBody(body, symbol, interval) {
   if (body.retCode !== 0) {
     throw new Error(body.retMsg || `Bybit retCode ${body.retCode}`);
@@ -71,12 +74,12 @@ function parseBybitKlineBody(body, symbol, interval) {
 }
 
 /** Fallback: proxy CORS (IP del proxy; può fallire se anche lì Bybit blocca). */
-async function fetchKlinesViaAllOrigins(symbol, interval) {
+async function fetchKlinesViaAllOrigins(symbol, interval, range) {
   const q = new URLSearchParams({
     category: "linear",
     symbol: symbol.toUpperCase(),
     interval: String(interval),
-    limit: "500",
+    ...range,
   });
   const target = `https://api.bybit.com/v5/market/kline?${q}`;
   const proxied = `https://api.allorigins.win/raw?url=${encodeURIComponent(target)}`;
@@ -92,15 +95,19 @@ async function fetchKlinesViaAllOrigins(symbol, interval) {
 /**
  * @param {string} symbol
  * @param {string} interval
- * @param {{ exchange?: string, market?: string }} [options]
+ * @param {{ exchange?: string, market?: string, limit?: number, end?: number }} [options] end: ms, incluso
  */
-async function fetchKlines(symbol, interval, options = {}) {
+export async function fetchKlines(symbol, interval, options = {}) {
   const exchange = options.exchange ?? "bybit";
   const market = options.market ?? "derivatives";
+  const range = {
+    limit: String(options.limit ?? KLINE_FIRST_LOAD),
+    ...(options.end && { end: String(options.end) }),
+  };
   const q = new URLSearchParams({
     symbol,
     interval,
-    limit: "500",
+    ...range,
     exchange,
     market,
   });
@@ -119,7 +126,7 @@ async function fetchKlines(symbol, interval, options = {}) {
   } catch (e) {
     if (exchange === "bybit" && market === "derivatives") {
       try {
-        return await fetchKlinesViaAllOrigins(symbol, interval);
+        return await fetchKlinesViaAllOrigins(symbol, interval, range);
       } catch {
         throw e;
       }
@@ -131,18 +138,29 @@ async function fetchKlines(symbol, interval, options = {}) {
 /**
  * Carica le candele e le tiene aggiornate. Gli errori momentanei (rete, risveglio del PC)
  * vengono ritentati in silenzio dopo 3 s, 6 s, …; `onError` arriva solo dal terzo di fila.
+ * Dopo il primo giro chiede solo le candele nuove; `onCandles(candles, true)` = dati completi,
+ * da sostituire a quelli presenti (primo giro o pausa troppo lunga).
  * @returns {() => void} stop
  */
 export function pollKlines({ symbol, interval, marketQuery, pollMs, onCandles, onError }) {
   let stopped = false;
   let failures = 0;
+  let lastTime = 0;
   let timer;
+  const barSec = interval === "D" ? 86_400 : Number(interval) * 60;
 
   async function load() {
     try {
-      const { candles } = await fetchKlines(symbol, interval, marketQuery);
+      // +2: la candela in corso e quella appena chiusa, da correggere con i dati definitivi.
+      const missing = Math.max(0, Math.ceil((Date.now() / 1000 - lastTime) / barSec)) + 2;
+      const full = missing > KLINE_FIRST_LOAD;
+      const { candles } = await fetchKlines(symbol, interval, {
+        ...marketQuery,
+        limit: full ? KLINE_FIRST_LOAD : missing,
+      });
       if (stopped) return;
-      onCandles(candles);
+      onCandles(candles, full);
+      lastTime = candles.at(-1)?.time ?? 0;
       failures = 0;
     } catch (e) {
       if (stopped) return;
